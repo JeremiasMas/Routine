@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Rutina RPG">
   <!-- Una diana 3D con un dardo clavado en el centro, sin fondo: el mismo
        estilo que los íconos 3D sueltos del teléfono (luz desde arriba a la
-       izquierda, lateral visible abajo a la derecha, sombra suave debajo).
+       izquierda, lateral visible abajo a la derecha). Sin sombra en el piso.
        Es la fuente: icon-192.png, icon-512.png y los ic_launcher.png del APK
        salen de renderizar este archivo con fondo transparente. -->
   <defs>
@@ -36,12 +36,8 @@
       <stop offset="0" stop-color="#d88a06"/><stop offset="1" stop-color="#9a5d02"/>
     </linearGradient>
     <clipPath id="cara"><ellipse cx="232" cy="276" rx="170" ry="162"/></clipPath>
-    <filter id="difuso" x="-20%" y="-50%" width="140%" height="200%"><feGaussianBlur stdDeviation="9"/></filter>
     <filter id="difusoDardo" x="-20%" y="-50%" width="140%" height="200%"><feGaussianBlur stdDeviation="6"/></filter>
   </defs>
-
-  <!-- Sombra en el piso -->
-  <ellipse cx="258" cy="476" rx="146.2" ry="20" fill="#000" opacity=".55" filter="url(#difuso)"/>
 
   <!-- El canto del disco -->
   <g>
