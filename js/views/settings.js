@@ -22,6 +22,7 @@ import { waterGoalMl, bodySummary } from '../body.js';
 import { FASES, faseDe } from '../calorias.js';
 import { stat } from '../ui/components.js';
 import { nombreDeCopiaManual } from '../backup.js';
+import { direccionValida, mandarAhora, estado as estadoEscritorio } from '../escritorio.js';
 import { openSheet, closeSheet } from '../ui/sheet.js';
 import { toast } from '../ui/feedback.js';
 
@@ -119,6 +120,7 @@ export function render({ navigate }) {
     ],
     aviso: () => tarjetaDeAviso(navigate),
     widget: () => tarjetaDelWidget(),
+    escritorio: () => tarjetaDelEscritorio(navigate, data),
     aspecto: () => selectorDeTema(navigate),
     preferencias: () => el('div', { class: 'card' },
       toggle('Sonidos', 'Efectos al sumar XP y subir de nivel.', data.settings.sound, (v) => updateSettings({ sound: v })),
@@ -896,6 +898,67 @@ function tarjetaDelWidget() {
         'No se pueden poner widgets —Android los sacó en la versión 5— pero en Samsung ',
         'podés elegir Rutina como uno de los dos atajos de abajo, en Ajustes → ',
         'Pantalla de bloqueo → Atajos.')));
+}
+
+/**
+ * El resumen del día en la computadora: una dirección y nada más.
+ *
+ * Se guarda sólo si es la de un script de Google con su token. Un error de
+ * tipeo no puede mandar tu día a cualquier lado, así que una dirección rara
+ * se rechaza en vez de guardarse "para ver si anda".
+ */
+function tarjetaDelEscritorio(navigate, data) {
+  const actual = data.settings.escritorioUrl || '';
+  const campo = el('input', {
+    type: 'url', value: actual, autocomplete: 'off', spellcheck: 'false',
+    placeholder: 'https://script.google.com/macros/s/…/exec?token=…',
+  });
+  const guardar = () => {
+    const url = campo.value.trim();
+    if (!direccionValida(url)) {
+      toast('⚠️', 'Esa dirección no es la de tu script: tiene que terminar en /exec?token=…');
+      return;
+    }
+    updateSettings({ escritorioUrl: url });
+    mandarAhora(getState(), getData().settings);
+    navigate();
+    toast('🖥️', 'Listo: el resumen de hoy sale para la computadora.');
+  };
+  const apagar = () => {
+    updateSettings({ escritorioUrl: '' });
+    navigate();
+    toast('🖥️', 'Apagado: el resumen ya no sale del teléfono.');
+  };
+  const ultimo = estadoEscritorio.ultimoEnvio
+    ? `Último envío: ${new Date(estadoEscritorio.ultimoEnvio).toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' })}.`
+    : null;
+
+  return el('div', { class: 'card' },
+    el('p', { class: 'hint' },
+      'Manda el resumen de hoy —qué toca, cuánto llevás, racha y nivel— a un script de Google en tu cuenta, ',
+      'para verlo en la computadora. No sale nada más: ni historial, ni medidas, ni cargas del gimnasio.'),
+    el('div', { class: 'field', style: 'margin-top:12px' },
+      el('label', { text: 'Dirección del script' }), campo),
+    el('div', { class: 'btn-row', style: 'margin-top:12px' },
+      el('button', { class: 'btn btn--primary', onClick: guardar }, actual ? 'Guardar' : 'Activar'),
+      actual ? el('button', { class: 'btn', onClick: apagar }, 'Apagar') : null),
+    actual && (ultimo || estadoEscritorio.fallo)
+      ? el('p', { class: 'hint', style: 'margin-top:8px' },
+          estadoEscritorio.fallo ? '⚠️ El último envío no salió: sin conexión. Se reintenta con el próximo cambio.' : ultimo)
+      : null,
+    masInfo('Cómo se arma',
+      el('p', { class: 'hint' },
+        '1. En script.google.com, un proyecto nuevo: pegá el contenido de escritorio/puente.gs (está en el repositorio).'),
+      el('p', { class: 'hint', style: 'margin-top:8px' },
+        '2. Elegí la función crearToken y tocá Ejecutar: el token aparece en el registro.'),
+      el('p', { class: 'hint', style: 'margin-top:8px' },
+        '3. Implementar → Nueva implementación → Aplicación web. Ejecutar como: yo. Quién tiene acceso: cualquier persona.'),
+      el('p', { class: 'hint', style: 'margin-top:8px' },
+        '4. Copiá la dirección que termina en /exec, agregale ?token= y el token, y pegala acá y en Rainmeter.')),
+    masInfo('Quién puede verlo',
+      el('p', { class: 'hint' },
+        'Quien tenga la dirección completa, con el token, ve el resumen de hoy. Sin el token, el script no ',
+        'contesta nada. Si la dirección se filtra, corré crearToken de nuevo: el token viejo deja de servir.')));
 }
 
 /**

@@ -717,3 +717,23 @@ anillos, que venían en negro, van en claro.
 - Una app Android mínima que lea Health Connect y escriba en este historial:
   es el único camino real a la sincronización automática de pasos.
 - Sincronización entre dispositivos (hoy el `.json` exportado cumple esa función).
+
+## El resumen del día en la computadora 🖥️
+
+Opcional y apagado de fábrica. Con una dirección cargada en **Ajustes → Escritorio**,
+la app manda el resumen de hoy —el mismo que dibuja el widget: qué toca, cuánto
+llevás, racha y nivel— a un script de Google en tu cuenta
+([`escritorio/puente.gs`](escritorio/puente.gs)). La computadora lo lee de ahí;
+la suite de Rainmeter *Ateneo* lo muestra como una fila de anillos.
+
+Sale sólo el día. Ni historial, ni medidas, ni cargas del gimnasio: el script
+guarda el último resumen y nada más, y sin el token no contesta.
+
+1. En [script.google.com](https://script.google.com), un proyecto nuevo con el contenido de `escritorio/puente.gs`.
+2. Ejecutá `crearToken` una vez: el token sale en el registro.
+3. *Implementar → Nueva implementación → Aplicación web*. Ejecutar como: yo. Acceso: cualquier persona.
+4. A la dirección que termina en `/exec` agregale `?token=` y el token. Esa misma va en Ajustes y en Rainmeter.
+
+Los cambios seguidos se agrupan (sale uno cada 15 segundos como mucho) y un resumen
+igual al anterior no se vuelve a mandar. Si la dirección se filtra, corré
+`crearToken` de nuevo y la vieja deja de servir.

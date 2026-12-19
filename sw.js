@@ -32,6 +32,7 @@ const ASSETS = [
   './js/ajustes.js',
   './js/csv.js',
   './js/backup.js',
+  './js/escritorio.js',
   './js/theme.js',
   './js/analisis.js',
   './js/calorias.js',
