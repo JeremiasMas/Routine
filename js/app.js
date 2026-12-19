@@ -1,6 +1,6 @@
 // Arranque, navegación y celebraciones.
 import { el, formatNumber, plural } from './utils.js';
-import { load, getState, invalidate, getData, setEntry } from './state.js';
+import { load, getState, invalidate, getData, setEntry, subscribe } from './state.js';
 import { ring, xpBar, chip } from './ui/components.js';
 import { openSheet, closeSheet } from './ui/sheet.js';
 import { toast, toastConDeshacer, confetti, sounds } from './ui/feedback.js';
@@ -11,6 +11,7 @@ import * as awards from './views/awards.js';
 import * as settings from './views/settings.js';
 import { conectar as conectarNativo, alCambiar as alCambiarNativo, publicarResumen } from './native.js';
 import { copiaAutomatica } from './backup.js';
+import { programar as programarEscritorio } from './escritorio.js';
 import { aplicarTema, estiloDeBoton } from './theme.js';
 
 const TABS = [
@@ -207,6 +208,10 @@ function boot() {
   // mes entero, así que el cartel aparecía siempre y no decía nada que el
   // número de la pantalla no dijera mejor.
   alCambiarNativo(() => navigate());
+  // El resumen del día, también en la computadora. Apagado hasta que cargues
+  // la dirección en Ajustes → Escritorio; con la dirección vacía no sale nada.
+  subscribe((state) => programarEscritorio(state, getData().settings));
+  programarEscritorio(getState(), getData().settings);
   window.addEventListener('hashchange', navigate);
   navigate();
   watchDayChange();

@@ -150,6 +150,17 @@ test('el widget tiene su propia sección, y sólo adentro de la app', () => {
   assert.match(funcion(ajustes, 'function tarjetaDelWidget('), /if \(!widgetPuesto\(\)\) \{/);
 });
 
+test('el escritorio dice si el resumen sale de la computadora, sin alarma', () => {
+  assert.deepEqual(leer(datos()).escritorio, { estado: 'Apagado', alerta: false });
+  assert.deepEqual(leer(datos({ escritorioUrl: 'https://script.google.com/macros/s/x/exec?token=y' })).escritorio,
+    { estado: 'Manda el resumen de hoy a la computadora', alerta: false });
+  const render = funcion(fuente('js/views/settings.js'), 'export function render(');
+  assert.match(render, /\n    escritorio: \(\) => tarjetaDelEscritorio\(navigate, data\),/);
+  // Una dirección rara no se guarda: se avisa y queda todo como estaba.
+  const tarjeta = funcion(fuente('js/views/settings.js'), 'function tarjetaDelEscritorio(');
+  assert.match(tarjeta, /if \(!direccionValida\(url\)\) \{/);
+});
+
 test('la copia vencida es la única fila que viene en rojo', () => {
   const nunca = leer(datos(), { diasSinCopia: Infinity, copiaVencida: true });
   assert.deepEqual(nunca.datos, { estado: 'Nunca exportaste tu progreso', alerta: true });

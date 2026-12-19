@@ -48,6 +48,7 @@ export const GRUPOS = [
     secciones: [
       { id: 'aviso', icono: '🔔', titulo: 'Aviso', soloSi: 'puedeAvisar' },
       { id: 'widget', icono: '🧩', titulo: 'Widget de inicio', soloSi: 'enApp' },
+      { id: 'escritorio', icono: '🖥️', titulo: 'Escritorio' },
       { id: 'aspecto', icono: '🎨', titulo: 'Aspecto' },
       { id: 'preferencias', icono: '🔊', titulo: 'Sonidos y festejos' },
       { id: 'datos', icono: '💾', titulo: 'Tus datos' },
@@ -115,6 +116,7 @@ export function estadoDeSecciones(data, dispositivo = {}) {
     pasos: decir(enApp ? `Llegan solos · ${origenDePasos}` : 'Se importan de Samsung Health'),
     aviso: decir(hora ? `Todos los días a las ${hora}` : 'Apagado'),
     widget: decir(widgetListo ? 'Las misiones de hoy, sin abrir la app' : 'Hace falta reinstalar el APK'),
+    escritorio: decir(s.escritorioUrl ? 'Manda el resumen de hoy a la computadora' : 'Apagado'),
     aspecto: decir(tema.nombre),
     preferencias: decir(`Sonidos ${siNo(s.sound)} · festejos ${siNo(s.celebrate !== false)}`),
     // La única fila que puede venir en rojo: una copia vencida no puede
