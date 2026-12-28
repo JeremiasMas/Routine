@@ -709,6 +709,10 @@ El ícono de la diana viene de [SVG Repo](https://www.svgrepo.com/show/466442/ta
 (colección *Flat Color*), recoloreado para el fondo oscuro de la app: los
 anillos, que venían en negro, van en claro.
 
+El widget de anillos usa la tipografía del tema *Ateneo*: Ateneo Serif (Cormorant
+Garamond con cifras de caja alta) y Cormorant SC, ambas con licencia SIL Open Font
+License ([`android/LICENCIA-FUENTES.txt`](android/LICENCIA-FUENTES.txt)).
+
 ## Ideas para más adelante
 
 - Gráfico de progresión de 1RM por ejercicio a lo largo del tiempo.

@@ -43,18 +43,11 @@ object Dibujo {
    */
   private const val HUECO = 0.22f
 
-  private fun px(c: Context, dp: Float) = dp * c.resources.displayMetrics.density
+  /** En trazo fino (Ateneo) el aro es un hilo: menos franja y menos lado. */
+  private const val PARTE_FINA = 0.4f
+  private const val GROSOR_FINO = 0.08f
 
-  /** Un color de la web ("#38bdf8") o el de respaldo si viene cualquier cosa. */
-  fun color(crudo: String?, respaldo: Int): Int {
-    val texto = crudo?.trim().orEmpty()
-    if (!texto.startsWith("#")) return respaldo
-    return try {
-      Color.parseColor(texto)
-    } catch (e: IllegalArgumentException) {
-      respaldo
-    }
-  }
+  private fun px(c: Context, dp: Float) = dp * c.resources.displayMetrics.density
 
   /**
    * Anillos concéntricos, el primero por fuera.
@@ -66,6 +59,7 @@ object Dibujo {
    * @param ladoDp el lado del cuadrado, en dp
    * @param arcos  de afuera hacia adentro
    * @param centro texto en el medio, o null
+   * @param fino   trazo de hilo en vez de banda
    */
   fun anillos(
     c: Context,
@@ -73,6 +67,7 @@ object Dibujo {
     arcos: List<Arco>,
     centro: String? = null,
     colorCentro: Int = Color.WHITE,
+    fino: Boolean = false,
   ): Bitmap {
     val lado = max(1f, px(c, ladoDp))
     val bitmap = Bitmap.createBitmap(lado.toInt(), lado.toInt(), Bitmap.Config.ARGB_8888)
@@ -86,7 +81,8 @@ object Dibujo {
     // El píxel de más es para que el suavizado del borde no quede cortado.
     val radioMax = medio - 1f
     val franja = radioMax * (1f - HUECO) / max(1, arcos.size)
-    val grosor = min(franja * PARTE_DE_LA_FRANJA, lado * GROSOR)
+    val grosor = if (fino) min(franja * PARTE_FINA, lado * GROSOR_FINO)
+      else min(franja * PARTE_DE_LA_FRANJA, lado * GROSOR)
     pincel.strokeWidth = grosor
 
     for ((i, arco) in arcos.withIndex()) {
