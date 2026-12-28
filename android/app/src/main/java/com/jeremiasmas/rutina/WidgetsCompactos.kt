@@ -291,24 +291,6 @@ private fun filaDeDisciplina(c: Context, m: JSONObject, colorTexto: Int): Remote
 }
 
 /**
- * La misma fila con el aspecto de Ateneo: el nombre en versalitas en lugar del
- * emoji, y el número en serif. Lo hecho se apaga a gris; lo que falta queda
- * en marfil, que es lo que se tiene que leer primero.
- */
-private fun filaAteneo(c: Context, m: JSONObject): RemoteViews {
-  val fila = RemoteViews(c.packageName, R.layout.widget_compacto_fila_ateneo)
-  val hecho = m.optBoolean("hecho")
-  fila.setTextViewText(R.id.compacta_icono, nombreCorto(m.optString("nombre")))
-  fila.setTextViewText(R.id.compacta_texto, m.optString("texto"))
-  fila.setTextColor(
-    R.id.compacta_texto,
-    c.resources.getColor(if (hecho) R.color.ateneo_gris else R.color.ateneo_marfil, null),
-  )
-  fila.setOnClickPendingIntent(R.id.fila_compacta, Widgets.abrirApp(c, m.optString("id")))
-  return fila
-}
-
-/**
  * El nombre en una palabra si es largo: «Análisis de datos» no entra al lado
  * del número, «análisis» sí. En minúscula, que en versalitas se lee parejo.
  */
@@ -375,9 +357,9 @@ class WidgetAnillo : WidgetCompacto() {
 class WidgetAnillos : WidgetCompacto() {
 
   companion object {
-    /** Más grande deja de ser un detalle de la pantalla y pasa a ser el tema. */
-    private const val LADO_MAX = 64
-    private const val LADO_MIN = 28
+    /** Un detalle de la pantalla, no el tema: del alto de un renglón. */
+    private const val LADO_MAX = 22
+    private const val LADO_MIN = 18
 
     /** Aire contra los bordes de la celda. */
     private const val MARGEN = 8
@@ -389,9 +371,9 @@ class WidgetAnillos : WidgetCompacto() {
       val delDia = Widgets.misionesEnOrden(resumen)
       val continuas = delDia.filter { it.optBoolean("continua") }
       val tareas = delDia.filterNot { it.optBoolean("continua") }
-      // Ateneo: carmesí, marfil y gris, en el orden fijo de los aros. Pisa el
-      // color de cada disciplina en la app, que es de otro tema.
-      val tonos = listOf(R.color.ateneo_carmesi, R.color.ateneo_marfil, R.color.ateneo_gris).map { color(c, it) }
+      // Ateneo a media voz: un solo aro carmesí y el resto en gris, en el orden
+      // fijo de los aros. Pisa el color de cada disciplina en la app.
+      val tonos = listOf(R.color.ateneo_carmesi, R.color.ateneo_gris, R.color.ateneo_gris_tenue).map { color(c, it) }
 
       if (continuas.isEmpty()) {
         vista.setViewVisibility(R.id.anillos_imagen, View.GONE)
@@ -411,10 +393,28 @@ class WidgetAnillos : WidgetCompacto() {
         vista.setOnClickPendingIntent(R.id.anillos_imagen, Widgets.abrirApp(c, null))
       }
 
-      vista.removeAllViews(R.id.anillos_tareas)
-      // Las filas en serif son más altas que las de emoji.
-      for (m in tareas.take(filasQueEntran(opciones, altoFila = 18))) {
-        vista.addView(R.id.anillos_tareas, filaAteneo(c, m))
+      // Todo en gris para no competir con el resto de la pantalla; lo hecho,
+      // además, a media luz.
+      val filas = tareas.map { m ->
+        Dibujo.Fila(
+          nombreCorto(m.optString("nombre")),
+          m.optString("texto"),
+          color(c, if (m.optBoolean("hecho")) R.color.ateneo_gris_tenue else R.color.ateneo_gris),
+        )
+      }
+      if (filas.isEmpty()) {
+        vista.setViewVisibility(R.id.anillos_lista, View.GONE)
+      } else {
+        // El ancho que queda al lado de los aros: el padding de la raíz y el del renglón.
+        val ancho = Widgets.anchoDp(opciones)
+        val libre = if (ancho <= 0) Float.MAX_VALUE
+          else ancho - 8f - (if (continuas.isEmpty()) 0f else ladoDeLosAnillos(opciones) + 8f)
+        vista.setViewVisibility(R.id.anillos_lista, View.VISIBLE)
+        vista.setImageViewBitmap(
+          R.id.anillos_lista,
+          Dibujo.renglon(c, filas, libre, color(c, R.color.ateneo_gris_tenue), color(c, R.color.widget_fondo)),
+        )
+        vista.setOnClickPendingIntent(R.id.anillos_lista, Widgets.abrirApp(c, null))
       }
     }
 

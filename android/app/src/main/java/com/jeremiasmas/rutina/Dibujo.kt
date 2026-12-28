@@ -7,6 +7,7 @@ import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.RectF
 import android.graphics.Typeface
+import android.util.TypedValue
 import kotlin.math.max
 import kotlin.math.min
 
@@ -132,6 +133,81 @@ object Dibujo {
       // Nunca más angosto que un círculo: con 2% quedaría una astilla.
       val hasta = max(alto, ancho * parte)
       lienzo.drawRoundRect(RectF(0f, 0f, hasta, alto), radio, radio, pincel)
+    }
+    return bitmap
+  }
+
+  /** Una línea de la lista: el nombre, la medida y el color de la medida. */
+  data class Fila(val nombre: String, val valor: String, val color: Int)
+
+  private fun sp(c: Context, sp: Float) =
+    TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, sp, c.resources.displayMetrics)
+
+  /**
+   * Las tareas del widget de anillos en un renglón: «análisis 0 / 45 min ·
+   * piano 0 / 45 min», el nombre en versalitas y la medida en serif. Lo que no
+   * entra en el ancho se resume en «+N» en lugar de cortarse en el medio.
+   *
+   * Es una imagen porque un widget no puede usar las tipografías de la app:
+   * el lanzador infla el layout con las suyas y el texto sale en sans. Lleva
+   * la misma sombra que TextoDeWidget, para leerse sobre cualquier fondo.
+   */
+  fun renglon(c: Context, filas: List<Fila>, anchoMaxDp: Float, colorTenue: Int, colorSombra: Int): Bitmap {
+    val sombra = px(c, 3f)
+    val nombre = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+      typeface = c.resources.getFont(R.font.ateneo_versalitas)
+      textSize = sp(c, 10f)
+      letterSpacing = 0.08f
+      color = colorTenue
+      setShadowLayer(sombra, 0f, px(c, 1f), colorSombra)
+    }
+    val valor = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+      typeface = c.resources.getFont(R.font.ateneo_serif)
+      textSize = sp(c, 12f)
+      setShadowLayer(sombra, 0f, px(c, 1f), colorSombra)
+    }
+    val hueco = px(c, 5f)
+    val sep = " · "
+    fun anchoDe(f: Fila) = nombre.measureText(f.nombre) + hueco + valor.measureText(f.valor)
+    fun cola(n: Int) = if (n > 0) valor.measureText("$sep+$n") else 0f
+
+    // Entran las que quepan dejando lugar para el «+N» de las que siguen.
+    val anchoMax = px(c, anchoMaxDp) - 2 * sombra
+    var ancho = 0f
+    var entran = 0
+    for ((i, f) in filas.withIndex()) {
+      val suma = (if (i == 0) 0f else valor.measureText(sep)) + anchoDe(f)
+      if (i > 0 && ancho + suma + cola(filas.size - i - 1) > anchoMax) break
+      ancho += suma
+      entran++
+    }
+    val faltan = filas.size - entran
+    ancho += cola(faltan)
+
+    val metricas = valor.fontMetrics
+    val bitmap = Bitmap.createBitmap(
+      max(1, (ancho + 2 * sombra).toInt()),
+      max(1, (metricas.descent - metricas.ascent + 2 * sombra).toInt()),
+      Bitmap.Config.ARGB_8888,
+    )
+    val lienzo = Canvas(bitmap)
+    val base = sombra - metricas.ascent
+    var x = sombra
+    for ((i, f) in filas.take(entran).withIndex()) {
+      if (i > 0) {
+        valor.color = colorTenue
+        lienzo.drawText(sep, x, base, valor)
+        x += valor.measureText(sep)
+      }
+      lienzo.drawText(f.nombre, x, base, nombre)
+      x += nombre.measureText(f.nombre) + hueco
+      valor.color = f.color
+      lienzo.drawText(f.valor, x, base, valor)
+      x += valor.measureText(f.valor)
+    }
+    if (faltan > 0) {
+      valor.color = colorTenue
+      lienzo.drawText("$sep+$faltan", x, base, valor)
     }
     return bitmap
   }
