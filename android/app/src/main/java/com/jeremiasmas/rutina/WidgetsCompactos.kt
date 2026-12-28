@@ -357,9 +357,9 @@ class WidgetAnillo : WidgetCompacto() {
 class WidgetAnillos : WidgetCompacto() {
 
   companion object {
-    /** Un detalle de la pantalla, no el tema: chico y a media voz. */
-    private const val LADO_MAX = 36
-    private const val LADO_MIN = 24
+    /** Un detalle de la pantalla, no el tema: del alto de un renglón. */
+    private const val LADO_MAX = 22
+    private const val LADO_MIN = 18
 
     /** Aire contra los bordes de la celda. */
     private const val MARGEN = 8
@@ -395,7 +395,7 @@ class WidgetAnillos : WidgetCompacto() {
 
       // Todo en gris para no competir con el resto de la pantalla; lo hecho,
       // además, a media luz.
-      val filas = tareas.take(filasQueEntran(opciones, altoFila = 16)).map { m ->
+      val filas = tareas.map { m ->
         Dibujo.Fila(
           nombreCorto(m.optString("nombre")),
           m.optString("texto"),
@@ -405,10 +405,14 @@ class WidgetAnillos : WidgetCompacto() {
       if (filas.isEmpty()) {
         vista.setViewVisibility(R.id.anillos_lista, View.GONE)
       } else {
+        // El ancho que queda al lado de los aros: el padding de la raíz y el del renglón.
+        val ancho = Widgets.anchoDp(opciones)
+        val libre = if (ancho <= 0) Float.MAX_VALUE
+          else ancho - 8f - (if (continuas.isEmpty()) 0f else ladoDeLosAnillos(opciones) + 8f)
         vista.setViewVisibility(R.id.anillos_lista, View.VISIBLE)
         vista.setImageViewBitmap(
           R.id.anillos_lista,
-          Dibujo.lista(c, filas, color(c, R.color.ateneo_gris_tenue), color(c, R.color.widget_fondo)),
+          Dibujo.renglon(c, filas, libre, color(c, R.color.ateneo_gris_tenue), color(c, R.color.widget_fondo)),
         )
         vista.setOnClickPendingIntent(R.id.anillos_lista, Widgets.abrirApp(c, null))
       }
