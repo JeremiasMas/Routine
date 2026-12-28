@@ -282,10 +282,15 @@ son todos de barra o de peso corporal, donde no hay ambigüedad.
 
 ### Temas 🎨
 
-Cuatro, en *Ajustes → Aspecto*: **Consola** (el azul original), **Brasa** (negro
-puro y rojo encendido), **Sangre fría** (gris oscuro, rojo profundo) y **Carmín**
-(negro cálido, rojo vivo y dorado). Cada uno sólo redefine variables de CSS:
-ninguna pantalla sabe qué tema está puesto.
+Cinco, en *Ajustes → Aspecto*: **Consola** (el azul original), **Brasa** (negro
+puro y rojo encendido), **Sangre fría** (gris oscuro, rojo profundo), **Carmín**
+(negro cálido, rojo vivo y dorado) y **Ateneo** (el del teléfono). Cada uno sólo
+redefine variables de CSS: ninguna pantalla sabe qué tema está puesto.
+
+Ateneo es el único que también cambia la forma: sin aurora ni degradés, líneas
+finas, serif para títulos y cifras, versalitas en las etiquetas, la barra de abajo
+como una línea con palabras, y los emojis dibujados en línea, del color de cada
+disciplina.
 
 Los temas rojos además **remapean el color de cada disciplina** a una gama cálida.
 El color de cada actividad sigue distinguiéndolas —que es para lo que está— pero
@@ -711,7 +716,9 @@ anillos, que venían en negro, van en claro.
 
 El widget de anillos usa la tipografía del tema *Ateneo*: Ateneo Serif (Cormorant
 Garamond con cifras de caja alta) y Cormorant SC, ambas con licencia SIL Open Font
-License ([`android/LICENCIA-FUENTES.txt`](android/LICENCIA-FUENTES.txt)).
+License ([`android/LICENCIA-FUENTES.txt`](android/LICENCIA-FUENTES.txt)). El tema
+Ateneo de la app usa además Jost para el texto y Noto Emoji para dibujar los emojis
+en línea, con la misma licencia.
 
 ## Ideas para más adelante
 

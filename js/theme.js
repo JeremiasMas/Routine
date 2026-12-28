@@ -14,6 +14,8 @@ export const TEMAS = [
     muestra: ['#0a0a0c', '#c62828', '#d4a017'] },
   { id: 'carmin', nombre: 'Carmín', desc: 'Negro cálido, rojo vivo y dorado.',
     muestra: ['#050304', '#ff3b47', '#ffc233'] },
+  { id: 'ateneo', nombre: 'Ateneo', desc: 'El del teléfono: negro, blanco y un rojo. Serif y líneas finas.',
+    muestra: ['#050505', '#f20c3a', '#fafafa'] },
 ];
 
 export const TEMA_POR_DEFECTO = 'consola';
@@ -37,7 +39,41 @@ export function aplicarTema(id) {
   if (tema === TEMA_POR_DEFECTO) raiz.removeAttribute('data-tema');
   else raiz.dataset.tema = tema;
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', colorDeTema(tema));
+  emojisEnLinea(tema === 'ateneo');
   return tema;
+}
+
+/*
+ * Ateneo dibuja los emojis en línea con su propia tipografía, pero el selector
+ * de variación U+FE0F —el que llevan ⚔️, ⚙️ o 🏋️— le pide el emoji a color al
+ * navegador, y eso le gana a cualquier fuente: quedaban tres o cuatro a color
+ * entre los de línea. Con el tema puesto se lo saca del texto que se muestra;
+ * lo guardado no se toca.
+ */
+const VS16 = '\uFE0F';
+let observador = null;
+
+/** Saca el selector de un nodo de texto, o de todos los que cuelgan de un elemento. */
+export function sinSelectorDeEmoji(raiz) {
+  const quitar = (t) => { if (t.data.includes(VS16)) t.data = t.data.replaceAll(VS16, ''); };
+  if (raiz.nodeType === 3) return quitar(raiz);
+  if (raiz.nodeType !== 1) return;
+  const recorrido = document.createTreeWalker(raiz, 4);
+  while (recorrido.nextNode()) quitar(recorrido.currentNode);
+}
+
+function emojisEnLinea(activo) {
+  if (typeof MutationObserver === 'undefined' || !document.body) return;
+  if (!activo) { observador?.disconnect(); observador = null; return; }
+  if (observador) return;
+  observador = new MutationObserver((cambios) => {
+    for (const c of cambios) {
+      if (c.type === 'characterData') sinSelectorDeEmoji(c.target);
+      else c.addedNodes.forEach(sinSelectorDeEmoji);
+    }
+  });
+  observador.observe(document.body, { childList: true, subtree: true, characterData: true });
+  sinSelectorDeEmoji(document.body);
 }
 
 /**
@@ -59,10 +95,35 @@ const PALETA_CALIDA = {
   substack: '#fbbf24',
 };
 
+/**
+ * Ateneo no tiene más color que el rojo: las disciplinas se reparten entre
+ * blancos, grises y rojos. Distingue menos que la cálida, y está bien: en ese
+ * tema el que distingue es el emoji, dibujado en línea.
+ */
+const PALETA_ATENEO = {
+  datos: '#f20c3a',
+  piano: '#fafafa',
+  gym: '#d6d6d6',
+  muaythai: '#ff5c78',
+  pasos: '#eee7d8',
+  frances: '#b8b8b8',
+  agua: '#8c8c8c',
+  cuerpo: '#c40a30',
+  substack: '#f5b8c4',
+};
+
 /** Escalera de rangos en gama cálida, de apagado a encendido. */
 const TIERS_CALIDOS = ['#9a8b90', '#c2703a', '#e07a2b', '#ef4444', '#dc2626', '#fbbf24'];
+const TIERS_ATENEO = ['#6b6b6b', '#8c8c8c', '#a3a3a3', '#d6d6d6', '#fafafa', '#f20c3a'];
 
-const CALIDOS = new Set(['brasa', 'sangre', 'carmin']);
+/** Los temas que no usan los colores de fábrica, y qué usan en su lugar. */
+const PALETAS = {
+  brasa: PALETA_CALIDA, sangre: PALETA_CALIDA, carmin: PALETA_CALIDA, ateneo: PALETA_ATENEO,
+};
+const TIERS = {
+  brasa: TIERS_CALIDOS, sangre: TIERS_CALIDOS, carmin: TIERS_CALIDOS, ateneo: TIERS_ATENEO,
+};
+const CALIDOS = new Set(Object.keys(PALETAS));
 
 function temaActual() {
   return (typeof document !== 'undefined' && document.documentElement.dataset.tema) || TEMA_POR_DEFECTO;
@@ -83,14 +144,15 @@ export function colorDe(actividad, tema = temaActual()) {
   const propio = actividad?.color;
   if (!CALIDOS.has(tema)) return propio;
   if (propio && propio !== DE_FABRICA.get(actividad?.id)) return propio;
-  return PALETA_CALIDA[actividad?.id] || propio;
+  return PALETAS[tema][actividad?.id] || propio;
 }
 
 /** El color de un rango en el tema puesto. */
 export function colorDeRango(tier, indice, tema = temaActual()) {
   if (!CALIDOS.has(tema)) return tier?.color;
   if (!Number.isFinite(indice)) return tier?.color;
-  return TIERS_CALIDOS[Math.min(TIERS_CALIDOS.length - 1, Math.max(0, indice))] || tier?.color;
+  const escalera = TIERS[tema];
+  return escalera[Math.min(escalera.length - 1, Math.max(0, indice))] || tier?.color;
 }
 
 /** ¿Este tema usa la gama cálida? */
@@ -106,7 +168,7 @@ export const TINTA_OSCURA = '#071018';
 export const TINTA_CLARA = '#ffffff';
 
 /** Los segundos colores de cada tema, hacia donde se va el degradé del botón. */
-const SEGUNDO = { consola: '#a78bfa', brasa: '#7f1d1d', sangre: '#7a1f1f', carmin: '#9f1239' };
+const SEGUNDO = { consola: '#a78bfa', brasa: '#7f1d1d', sangre: '#7a1f1f', carmin: '#9f1239', ateneo: '#8f0722' };
 
 function aRgb(hex) {
   const h = String(hex || '').trim().replace('#', '');

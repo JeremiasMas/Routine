@@ -1,4 +1,10 @@
 Copyright 2015 the Cormorant Project Authors (github.com/CatharsisFonts/Cormorant)
+Copyright 2020 The Jost Project Authors (https://github.com/indestructible-type/Jost)
+Copyright 2013 Google LLC (Noto Emoji, https://github.com/googlefonts/noto-emoji)
+
+Ateneo Serif es Cormorant Garamond con cifras de caja alta. En css/fonts/ van
+subconjuntos en woff2 de Ateneo Serif (regular), Jost y Noto Emoji (una instancia fija de
+peso 400), para el tema Ateneo de la app.
 
 This Font Software is licensed under the SIL Open Font License, Version 1.1.
 This license is copied below, and is also available with a FAQ at:
