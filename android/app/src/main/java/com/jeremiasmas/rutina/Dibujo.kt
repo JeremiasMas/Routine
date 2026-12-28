@@ -155,18 +155,18 @@ object Dibujo {
     val sombra = px(c, 3f)
     val nombre = Paint(Paint.ANTI_ALIAS_FLAG).apply {
       typeface = c.resources.getFont(R.font.ateneo_versalitas)
-      textSize = sp(c, 11f)
+      textSize = sp(c, 10f)
       letterSpacing = 0.08f
       color = colorNombre
       setShadowLayer(sombra, 0f, px(c, 1f), colorSombra)
     }
     val valor = Paint(Paint.ANTI_ALIAS_FLAG).apply {
       typeface = c.resources.getFont(R.font.ateneo_serif)
-      textSize = sp(c, 14f)
+      textSize = sp(c, 12f)
       setShadowLayer(sombra, 0f, px(c, 1f), colorSombra)
     }
     val eje = filas.maxOf { nombre.measureText(it.nombre) }
-    val hueco = px(c, 7f)
+    val hueco = px(c, 6f)
     val alto = valor.fontMetrics.let { it.descent - it.ascent } + px(c, 1f)
     val ancho = eje + hueco + filas.maxOf { valor.measureText(it.valor) }
     val bitmap = Bitmap.createBitmap(

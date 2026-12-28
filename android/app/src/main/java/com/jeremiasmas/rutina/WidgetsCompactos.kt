@@ -357,9 +357,9 @@ class WidgetAnillo : WidgetCompacto() {
 class WidgetAnillos : WidgetCompacto() {
 
   companion object {
-    /** Más grande deja de ser un detalle de la pantalla y pasa a ser el tema. */
-    private const val LADO_MAX = 52
-    private const val LADO_MIN = 28
+    /** Un detalle de la pantalla, no el tema: chico y a media voz. */
+    private const val LADO_MAX = 36
+    private const val LADO_MIN = 24
 
     /** Aire contra los bordes de la celda. */
     private const val MARGEN = 8
@@ -371,9 +371,9 @@ class WidgetAnillos : WidgetCompacto() {
       val delDia = Widgets.misionesEnOrden(resumen)
       val continuas = delDia.filter { it.optBoolean("continua") }
       val tareas = delDia.filterNot { it.optBoolean("continua") }
-      // Ateneo: carmesí, marfil y gris, en el orden fijo de los aros. Pisa el
-      // color de cada disciplina en la app, que es de otro tema.
-      val tonos = listOf(R.color.ateneo_carmesi, R.color.ateneo_marfil, R.color.ateneo_gris).map { color(c, it) }
+      // Ateneo a media voz: un solo aro carmesí y el resto en gris, en el orden
+      // fijo de los aros. Pisa el color de cada disciplina en la app.
+      val tonos = listOf(R.color.ateneo_carmesi, R.color.ateneo_gris, R.color.ateneo_gris_tenue).map { color(c, it) }
 
       if (continuas.isEmpty()) {
         vista.setViewVisibility(R.id.anillos_imagen, View.GONE)
@@ -393,13 +393,13 @@ class WidgetAnillos : WidgetCompacto() {
         vista.setOnClickPendingIntent(R.id.anillos_imagen, Widgets.abrirApp(c, null))
       }
 
-      // Lo hecho se apaga a gris; lo que falta queda en marfil, que es lo que
-      // se tiene que leer primero.
-      val filas = tareas.take(filasQueEntran(opciones, altoFila = 18)).map { m ->
+      // Todo en gris para no competir con el resto de la pantalla; lo hecho,
+      // además, a media luz.
+      val filas = tareas.take(filasQueEntran(opciones, altoFila = 16)).map { m ->
         Dibujo.Fila(
           nombreCorto(m.optString("nombre")),
           m.optString("texto"),
-          color(c, if (m.optBoolean("hecho")) R.color.ateneo_gris else R.color.ateneo_marfil),
+          color(c, if (m.optBoolean("hecho")) R.color.ateneo_gris_tenue else R.color.ateneo_gris),
         )
       }
       if (filas.isEmpty()) {
@@ -408,7 +408,7 @@ class WidgetAnillos : WidgetCompacto() {
         vista.setViewVisibility(R.id.anillos_lista, View.VISIBLE)
         vista.setImageViewBitmap(
           R.id.anillos_lista,
-          Dibujo.lista(c, filas, color(c, R.color.ateneo_gris), color(c, R.color.widget_fondo)),
+          Dibujo.lista(c, filas, color(c, R.color.ateneo_gris_tenue), color(c, R.color.widget_fondo)),
         )
         vista.setOnClickPendingIntent(R.id.anillos_lista, Widgets.abrirApp(c, null))
       }

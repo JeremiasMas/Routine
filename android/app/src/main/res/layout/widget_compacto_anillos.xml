@@ -40,8 +40,8 @@
         android:id="@+id/anillos_lista"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:paddingStart="10dp"
-        android:paddingLeft="10dp"
+        android:paddingStart="8dp"
+        android:paddingLeft="8dp"
         android:contentDescription="@string/widget_desc_anillos" />
   </LinearLayout>
 </LinearLayout>
