@@ -15,7 +15,7 @@ export const TEMAS = [
   { id: 'carmin', nombre: 'Carmín', desc: 'Negro cálido, rojo vivo y dorado.',
     muestra: ['#050304', '#ff3b47', '#ffc233'] },
   { id: 'ateneo', nombre: 'Ateneo', desc: 'El del teléfono: negro, blanco y un rojo. Serif y líneas finas.',
-    muestra: ['#050505', '#f20c3a', '#fafafa'] },
+    muestra: ['#050505', '#cd0000', '#fafafa'] },
 ];
 
 export const TEMA_POR_DEFECTO = 'consola';
@@ -101,20 +101,20 @@ const PALETA_CALIDA = {
  * tema el que distingue es el emoji, dibujado en línea.
  */
 const PALETA_ATENEO = {
-  datos: '#f20c3a',
+  datos: '#cd0000',
   piano: '#fafafa',
   gym: '#d6d6d6',
-  muaythai: '#ff5c78',
+  muaythai: '#ff5a5a',
   pasos: '#eee7d8',
   frances: '#b8b8b8',
   agua: '#8c8c8c',
-  cuerpo: '#c40a30',
-  substack: '#f5b8c4',
+  cuerpo: '#8f0000',
+  substack: '#f2b3b3',
 };
 
 /** Escalera de rangos en gama cálida, de apagado a encendido. */
 const TIERS_CALIDOS = ['#9a8b90', '#c2703a', '#e07a2b', '#ef4444', '#dc2626', '#fbbf24'];
-const TIERS_ATENEO = ['#6b6b6b', '#8c8c8c', '#a3a3a3', '#d6d6d6', '#fafafa', '#f20c3a'];
+const TIERS_ATENEO = ['#6b6b6b', '#8c8c8c', '#a3a3a3', '#d6d6d6', '#fafafa', '#cd0000'];
 
 /** Los temas que no usan los colores de fábrica, y qué usan en su lugar. */
 const PALETAS = {
@@ -168,7 +168,7 @@ export const TINTA_OSCURA = '#071018';
 export const TINTA_CLARA = '#ffffff';
 
 /** Los segundos colores de cada tema, hacia donde se va el degradé del botón. */
-const SEGUNDO = { consola: '#a78bfa', brasa: '#7f1d1d', sangre: '#7a1f1f', carmin: '#9f1239', ateneo: '#8f0722' };
+const SEGUNDO = { consola: '#a78bfa', brasa: '#7f1d1d', sangre: '#7a1f1f', carmin: '#9f1239', ateneo: '#7a0000' };
 
 function aRgb(hex) {
   const h = String(hex || '').trim().replace('#', '');
