@@ -291,6 +291,13 @@ private fun filaDeDisciplina(c: Context, m: JSONObject, colorTexto: Int): Remote
 }
 
 /**
+ * La medida en corto para que entren más tareas en el renglón: «0 / 45 min»
+ * pasa a «0/45′». Lo que no tenga esa forma queda igual.
+ */
+private fun medidaCorta(texto: String): String =
+  texto.replace(" / ", "/").replace(Regex("""(\d) min\b"""), "$1′")
+
+/**
  * El nombre en una palabra si es largo: «Análisis de datos» no entra al lado
  * del número, «análisis» sí. En minúscula, que en versalitas se lee parejo.
  */
@@ -371,9 +378,9 @@ class WidgetAnillos : WidgetCompacto() {
       val delDia = Widgets.misionesEnOrden(resumen)
       val continuas = delDia.filter { it.optBoolean("continua") }
       val tareas = delDia.filterNot { it.optBoolean("continua") }
-      // Ateneo a media voz: un solo aro carmesí y el resto en gris, en el orden
-      // fijo de los aros. Pisa el color de cada disciplina en la app.
-      val tonos = listOf(R.color.ateneo_carmesi, R.color.ateneo_gris, R.color.ateneo_gris_tenue).map { color(c, it) }
+      // Todo en gris, en el orden fijo de los aros: en la pantalla el rojo queda
+      // para lo de hoy. Pisa el color de cada disciplina en la app.
+      val tonos = listOf(R.color.ateneo_gris, R.color.ateneo_gris_tenue).map { color(c, it) }
 
       if (continuas.isEmpty()) {
         vista.setViewVisibility(R.id.anillos_imagen, View.GONE)
@@ -398,7 +405,7 @@ class WidgetAnillos : WidgetCompacto() {
       val filas = tareas.map { m ->
         Dibujo.Fila(
           nombreCorto(m.optString("nombre")),
-          m.optString("texto"),
+          medidaCorta(m.optString("texto")),
           color(c, if (m.optBoolean("hecho")) R.color.ateneo_gris_tenue else R.color.ateneo_gris),
         )
       }
