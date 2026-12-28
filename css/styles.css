@@ -152,6 +152,45 @@ body {
     linear-gradient(180deg, #100608, #050304 60%);
 }
 
+/* Ateneo: el tema del teléfono. Negro, blanco y un solo rojo; serif para los
+   títulos y las cifras, sans para leer, y los emojis en línea, del color de
+   cada disciplina. Las tipografías viajan con la app (licencia OFL, en
+   android/LICENCIA-FUENTES.txt) y sólo se bajan si el tema está puesto. */
+@font-face { font-family: "Ateneo Serif"; src: url("fonts/ateneo-serif.woff2") format("woff2"); font-display: swap; }
+@font-face { font-family: "Jost"; font-weight: 100 900; src: url("fonts/jost.woff2") format("woff2"); font-display: swap; }
+@font-face {
+  font-family: "Ateneo Emoji"; src: url("fonts/ateneo-emoji.woff2") format("woff2"); font-display: block;
+  /* Sin las cifras ni el numeral: esas son del texto. */
+  unicode-range: U+00A9, U+00AE, U+200D, U+203C, U+2049, U+20E3, U+2122, U+2139, U+2194-21AA, U+231A-23FF,
+    U+24C2, U+25AA-25FE, U+2600-27BF, U+2934-2935, U+2B05-2B55, U+3030, U+303D, U+3297, U+3299, U+FE0F,
+    U+1F000-1FAFF, U+E0020-E007F;
+}
+:root[data-tema='ateneo'] {
+  --bg: #050505;
+  --bg-soft: #0d0d0e;
+  --panel: rgba(250, 250, 250, .025);
+  --panel-strong: rgba(250, 250, 250, .06);
+  --line: rgba(250, 250, 250, .11);
+  --text: #fafafa;
+  --muted: #a3a3a3;
+  --accent: #cd0000;
+  --gold: #eee7d8;
+  --danger: #ff3b3b;
+  --ok: #d6d6d6;
+  --accent-2: #7a0000;
+  --heat: #cd0000;
+  --fire: #ff6b6b;
+  --shield: #a3a3a3;
+  --sheet-a: #111112;
+  --sheet-b: #070707;
+  --quest-glow: #0d0d0e;
+  --player: #cd0000;
+  --bar: rgba(5, 5, 5, .96);
+  --radius: 6px;
+  --font: "Jost", "Ateneo Emoji", ui-sans-serif, system-ui, sans-serif;
+  --serif: "Ateneo Serif", "Ateneo Emoji", Georgia, serif;
+}
+
 /* Fondo ambiental */
 .aurora {
   position: fixed;
@@ -1055,3 +1094,112 @@ button:focus-visible,
    movió por encima de lo proyectado a la mañana. */
 .row--pasada { border-color: color-mix(in srgb, var(--gold) 40%, var(--line)); }
 .row--pasada .row__value { color: var(--gold); }
+
+/* ---------------------------------------------------------------------------
+   Ateneo, la forma. Los otros temas sólo cambian colores; éste también saca
+   el brillo: sin aurora ni degradés, líneas finas, esquinas casi rectas,
+   serif en títulos y cifras, versalitas en las etiquetas, y la barra de abajo
+   como una línea con palabras. Todo colgado del atributo: los demás temas no
+   se enteran.
+   --------------------------------------------------------------------------- */
+:root[data-tema='ateneo'] .aurora { display: none; }
+:root[data-tema='ateneo'] body { font-weight: 380; }
+:root[data-tema='ateneo'] :is(h1, h2, h3, .player__title, .sheet__head h2, .levelup__title, .date-nav__label, .quest__name, .award__name, .ajuste__nombre, .analisis__nombre) {
+  font-family: var(--serif); font-weight: 400; letter-spacing: 0;
+}
+:root[data-tema='ateneo'] .analisis__nombre { font-size: 1.08rem; }
+/* Los títulos de tarjeta vienen en negrita por estilo en línea ("Próximo
+   rango", "5 de 103 logros"): son todos el mismo div, y en serif no van en
+   negrita. */
+:root[data-tema='ateneo'] div[style^="font-weight:700"] {
+  font-family: var(--serif); font-weight: 400 !important; font-size: 1.2rem; letter-spacing: 0;
+}
+:root[data-tema='ateneo'] .analisis__icono { color: var(--c, var(--text)); }
+:root[data-tema='ateneo'] .quest__name { font-size: 1.04rem; }
+:root[data-tema='ateneo'] .player__title { font-size: 1.24rem; }
+:root[data-tema='ateneo'] .ajuste__nombre { font-size: 1.06rem; }
+:root[data-tema='ateneo'] .award__name { font-size: 1rem; }
+/* Las cifras grandes, en serif de caja alta y del mismo ancho. */
+:root[data-tema='ateneo'] :is(.player__lvl b, .dia__n, .dia__de, .stat__value, .stat__de, .walk__n, .levelup__lvl, .quest__ringlvl) {
+  font-family: var(--serif); font-weight: 400; font-variant-numeric: lining-nums tabular-nums;
+}
+:root[data-tema='ateneo'] .dia__n { font-size: 1.85rem; }
+:root[data-tema='ateneo'] .stat__value { font-size: 1.7rem; }
+/* Etiquetas: versalitas espaciadas en vez de mayúsculas a la fuerza. */
+:root[data-tema='ateneo'] :is(.section-title h2, .dia__label, .stat__label, .levelup__kicker, .player__lvl span, .tabbar a, .field label) {
+  font-family: var(--serif); font-weight: 400; text-transform: none;
+  font-variant-caps: all-small-caps; letter-spacing: .14em;
+}
+:root[data-tema='ateneo'] .section-title h2 { font-size: 1.02rem; }
+:root[data-tema='ateneo'] :is(.dia__label, .stat__label, .field label) { font-size: .86rem; letter-spacing: .1em; }
+:root[data-tema='ateneo'] .player__lvl span { font-size: .72rem; }
+
+/* La cabecera, sin caja: un renglón y una línea debajo. */
+:root[data-tema='ateneo'] .player {
+  background: none; backdrop-filter: none; border: 0; border-radius: 0;
+  border-bottom: 1px solid var(--line); padding: 6px 2px 14px;
+}
+
+/* Barras finas y planas. */
+:root[data-tema='ateneo'] .xpbar { height: 3px; border-radius: 0; background: rgba(250, 250, 250, .09); }
+:root[data-tema='ateneo'] .xpbar__fill { border-radius: 0; background: var(--accent); }
+:root[data-tema='ateneo'] .xpbar__fill::after { display: none; }
+:root[data-tema='ateneo'] .award .xpbar { height: 2px; }
+:root[data-tema='ateneo'] :is(.quest__bar, .quest__bar i) { height: 2px; border-radius: 0; }
+:root[data-tema='ateneo'] .quest__bar { background: rgba(250, 250, 250, .09); }
+:root[data-tema='ateneo'] .ring__track { stroke: rgba(250, 250, 250, .08); }
+:root[data-tema='ateneo'] .ring__fill { stroke-linecap: butt; }
+
+/* Esquinas casi rectas en todo lo que era redondeado; los círculos quedan. */
+:root[data-tema='ateneo'] :is(.card, .ajuste, .ajuste__cabeza, .quest, .plegado > summary, .stepper button, .stepper input,
+  .presets button, .presets-day, .btn, .toast, .levelup, .stat, .row, .award, .field input, .field select, .field textarea,
+  .exercise, .exercise__head input, .set-row input, .segmento, .icon-btn, .date-nav button, .tema, .tema__muestra, .aviso,
+  .analisis, .analisis__ir, .analisis__foco, .select, .toast__undo, .logger__mas) { border-radius: 4px; }
+:root[data-tema='ateneo'] :is(.chip, .quest__nv, .segmento__opcion) { border-radius: 3px; }
+:root[data-tema='ateneo'] .ajuste[open] > .ajuste__cabeza { border-radius: 4px 4px 0 0; }
+:root[data-tema='ateneo'] .sheet { border-radius: 8px 8px 0 0; }
+
+/* La misión: un filete del color de la disciplina, y el emoji en ese color. */
+:root[data-tema='ateneo'] .quest::before { width: 2px; border-radius: 0; top: 0; bottom: 0; }
+:root[data-tema='ateneo'] .quest__icon { color: var(--c, var(--text)); font-size: 1.2rem; }
+:root[data-tema='ateneo'] .quest.is-done {
+  background: var(--panel); border-color: color-mix(in srgb, var(--c) 30%, var(--line));
+}
+:root[data-tema='ateneo'] .quest--urge { background: var(--panel); }
+:root[data-tema='ateneo'] .quest--urge::before { width: 2px; }
+/* El botón de la meta, en línea: un aro que se toca. */
+:root[data-tema='ateneo'] .quest__quick {
+  background: transparent; color: var(--c, var(--accent)); box-shadow: none; font-weight: 500;
+}
+
+/* Chips y botones sin brillo. */
+:root[data-tema='ateneo'] .chip { border-color: var(--line); }
+:root[data-tema='ateneo'] .chip--dato { background: transparent; font-weight: 500; }
+:root[data-tema='ateneo'] .chip--ok { background: transparent; color: var(--ok); border-color: var(--line); }
+:root[data-tema='ateneo'] .chip--urgente { color: #fff; }
+:root[data-tema='ateneo'] .btn { font-weight: 500; letter-spacing: .02em; }
+:root[data-tema='ateneo'] .btn--primary { background: var(--c, var(--accent)); }
+
+/* Logros: el emoji en marfil al desbloquearlo; los demás, en gris. */
+:root[data-tema='ateneo'] .award { filter: none; opacity: .5; }
+:root[data-tema='ateneo'] .award.is-unlocked {
+  opacity: 1; background: var(--panel); border-color: color-mix(in srgb, var(--gold) 34%, var(--line));
+}
+:root[data-tema='ateneo'] .award__icon { color: var(--muted); }
+:root[data-tema='ateneo'] .award.is-unlocked .award__icon { color: var(--gold); }
+
+:root[data-tema='ateneo'] .toast { background: rgba(14, 14, 15, .97); }
+:root[data-tema='ateneo'] .overlay { background: rgba(0, 0, 0, .78); }
+:root[data-tema='ateneo'] .levelup { background: var(--quest-glow); }
+
+/* La barra de abajo: de lado a lado, una línea arriba y las palabras. */
+:root[data-tema='ateneo'] .tabbar {
+  left: 0; right: 0; bottom: 0; transform: none; justify-content: space-around;
+  border: 0; border-top: 1px solid var(--line); border-radius: 0; box-shadow: none; backdrop-filter: none;
+  background: var(--bg);
+  padding: 4px 8px calc(4px + var(--inset-bottom, env(safe-area-inset-bottom)));
+}
+:root[data-tema='ateneo'] .tabbar a { border-radius: 0; font-size: .9rem; letter-spacing: .12em; gap: 3px; }
+:root[data-tema='ateneo'] .tabbar a span:first-child { font-size: 1rem; }
+:root[data-tema='ateneo'] .tabbar a[aria-current="page"] { background: none; color: var(--text); box-shadow: inset 0 -1px 0 var(--accent); }
+:root[data-tema='ateneo'] .tabbar a[aria-current="page"] span:first-child { color: var(--accent); }

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { colorDe, colorDeRango, esCalido, TEMAS, TEMA_POR_DEFECTO } from '../js/theme.js';
+import { colorDe, colorDeRango, esCalido, sinSelectorDeEmoji, TEMAS, TEMA_POR_DEFECTO } from '../js/theme.js';
 import { DEFAULT_ACTIVITIES } from '../js/config.js';
 
 const deFabrica = (id) => DEFAULT_ACTIVITIES.find((a) => a.id === id);
@@ -46,11 +46,13 @@ test('una actividad que agregaste vos siempre usa su color', () => {
 test('todas las de fábrica tienen color en los temas cálidos', () => {
   // Una que se olvide queda con su color frío en un tema rojo: no falla,
   // desentona.
-  const calido = TEMAS.map((t) => t.id).find((id) => esCalido(id));
-  assert.ok(calido, 'no hay ningún tema cálido');
-  for (const a of DEFAULT_ACTIVITIES) {
-    assert.notEqual(colorDe(a, calido), a.color,
-      `${a.id} no tiene color propio en el tema ${calido}`);
+  const calidos = TEMAS.map((t) => t.id).filter((id) => esCalido(id));
+  assert.ok(calidos.length, 'no hay ningún tema cálido');
+  for (const calido of calidos) {
+    for (const a of DEFAULT_ACTIVITIES) {
+      assert.notEqual(colorDe(a, calido), a.color,
+        `${a.id} no tiene color propio en el tema ${calido}`);
+    }
   }
 });
 
@@ -72,4 +74,15 @@ test('el color de un rango no se cae con un índice cualquiera', () => {
   assert.match(colorDeRango(tier, 0, 'brasa'), /^#/);
   assert.match(colorDeRango(tier, 99, 'brasa'), /^#/, 'un índice de más se acota');
   assert.equal(colorDeRango(tier, NaN, 'brasa'), '#abcdef');
+});
+
+test('en Ateneo los emojis pierden el selector que los fuerza a color', () => {
+  // Con U+FE0F el navegador dibuja el emoji a color aunque la fuente tenga el
+  // de línea. Se saca del texto que se muestra, y sólo ese carácter.
+  const texto = { nodeType: 3, data: '⚔️ Hoy · 🏋️ y 🔥' };
+  sinSelectorDeEmoji(texto);
+  assert.equal(texto.data, '⚔ Hoy · 🏋 y 🔥');
+  const sinNada = { nodeType: 3, data: 'Piano' };
+  sinSelectorDeEmoji(sinNada);
+  assert.equal(sinNada.data, 'Piano');
 });
