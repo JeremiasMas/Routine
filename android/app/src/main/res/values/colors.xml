@@ -14,4 +14,10 @@
   <color name="widget_acento_fondo">#2a0d10</color>
   <color name="widget_ok">#3ddc97</color>
   <color name="widget_pendiente">#f59e0b</color>
+
+  <!-- Ateneo, el tema del escritorio y del teléfono: el widget de anillos se
+       viste igual que el fondo de pantalla, no como la app. -->
+  <color name="ateneo_marfil">#EEE7D8</color>
+  <color name="ateneo_gris">#A99E92</color>
+  <color name="ateneo_carmesi">#E0141E</color>
 </resources>

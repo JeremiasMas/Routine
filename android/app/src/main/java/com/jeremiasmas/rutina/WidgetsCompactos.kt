@@ -267,10 +267,10 @@ abstract class WidgetCompacto : AppWidgetProvider() {
 // ---------------------------------------------------------------------------
 
 /** Cuántas filas de disciplinas entran al lado del anillo. */
-private fun filasQueEntran(opciones: Bundle?): Int {
+private fun filasQueEntran(opciones: Bundle?, altoFila: Int = 14): Int {
   val alto = Widgets.altoDp(opciones)
   if (alto <= 0) return 3
-  return ((alto - 8) / 14).coerceIn(1, 6)
+  return ((alto - 8) / altoFila).coerceIn(1, 6)
 }
 
 /** El lado del anillo: lo más grande que entre sin tocar los bordes. */
@@ -288,6 +288,34 @@ private fun filaDeDisciplina(c: Context, m: JSONObject, colorTexto: Int): Remote
   fila.setTextColor(R.id.compacta_texto, colorTexto)
   fila.setOnClickPendingIntent(R.id.fila_compacta, Widgets.abrirApp(c, m.optString("id")))
   return fila
+}
+
+/**
+ * La misma fila con el aspecto de Ateneo: el nombre en versalitas en lugar del
+ * emoji, y el número en serif. Lo hecho se apaga a gris; lo que falta queda
+ * en marfil, que es lo que se tiene que leer primero.
+ */
+private fun filaAteneo(c: Context, m: JSONObject): RemoteViews {
+  val fila = RemoteViews(c.packageName, R.layout.widget_compacto_fila_ateneo)
+  val hecho = m.optBoolean("hecho")
+  fila.setTextViewText(R.id.compacta_icono, nombreCorto(m.optString("nombre")))
+  fila.setTextViewText(R.id.compacta_texto, m.optString("texto"))
+  fila.setTextColor(
+    R.id.compacta_texto,
+    c.resources.getColor(if (hecho) R.color.ateneo_gris else R.color.ateneo_marfil, null),
+  )
+  fila.setOnClickPendingIntent(R.id.fila_compacta, Widgets.abrirApp(c, m.optString("id")))
+  return fila
+}
+
+/**
+ * El nombre en una palabra si es largo: «Análisis de datos» no entra al lado
+ * del número, «análisis» sí. En minúscula, que en versalitas se lee parejo.
+ */
+private fun nombreCorto(nombre: String): String {
+  val limpio = nombre.trim()
+  val corto = if (limpio.length > 10) limpio.substringBefore(' ') else limpio
+  return corto.lowercase()
 }
 
 /**
@@ -340,7 +368,9 @@ class WidgetAnillo : WidgetCompacto() {
  * acá no hay un nombre al lado que lo aclare. Las puramente semanales —la
  * medición, escribir— no entran: el resumen trae nada más lo que toca hoy.
  *
- * Sin fondo, para que se apoye sobre el fondo de pantalla.
+ * Sin fondo, para que se apoye sobre el fondo de pantalla, y vestido de Ateneo
+ * —el tema del teléfono—: aros finos en carmesí, marfil y gris, y la lista en
+ * Cormorant.
  */
 class WidgetAnillos : WidgetCompacto() {
 
@@ -359,7 +389,9 @@ class WidgetAnillos : WidgetCompacto() {
       val delDia = Widgets.misionesEnOrden(resumen)
       val continuas = delDia.filter { it.optBoolean("continua") }
       val tareas = delDia.filterNot { it.optBoolean("continua") }
-      val respaldo = color(c, R.color.widget_acento)
+      // Ateneo: carmesí, marfil y gris, en el orden fijo de los aros. Pisa el
+      // color de cada disciplina en la app, que es de otro tema.
+      val tonos = listOf(R.color.ateneo_carmesi, R.color.ateneo_marfil, R.color.ateneo_gris).map { color(c, it) }
 
       if (continuas.isEmpty()) {
         vista.setViewVisibility(R.id.anillos_imagen, View.GONE)
@@ -370,20 +402,19 @@ class WidgetAnillos : WidgetCompacto() {
           Dibujo.anillos(
             c,
             ladoDeLosAnillos(opciones),
-            // El color tal cual, sin retocar: es el que la disciplina tiene
-            // en la app, y el que elegiste si lo cambiaste.
-            continuas.map { m ->
-              Dibujo.Arco(m.optDouble("pct", 0.0).toFloat(), Dibujo.color(m.optString("color"), respaldo))
+            continuas.mapIndexed { i, m ->
+              Dibujo.Arco(m.optDouble("pct", 0.0).toFloat(), tonos[i % tonos.size])
             },
+            fino = true,
           ),
         )
         vista.setOnClickPendingIntent(R.id.anillos_imagen, Widgets.abrirApp(c, null))
       }
 
       vista.removeAllViews(R.id.anillos_tareas)
-      for (m in tareas.take(filasQueEntran(opciones))) {
-        val tono = if (m.optBoolean("hecho")) R.color.widget_ok else R.color.widget_texto
-        vista.addView(R.id.anillos_tareas, filaDeDisciplina(c, m, color(c, tono)))
+      // Las filas en serif son más altas que las de emoji.
+      for (m in tareas.take(filasQueEntran(opciones, altoFila = 18))) {
+        vista.addView(R.id.anillos_tareas, filaAteneo(c, m))
       }
     }
 
