@@ -7,6 +7,7 @@ import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.RectF
 import android.graphics.Typeface
+import android.util.TypedValue
 import kotlin.math.max
 import kotlin.math.min
 
@@ -132,6 +133,54 @@ object Dibujo {
       // Nunca más angosto que un círculo: con 2% quedaría una astilla.
       val hasta = max(alto, ancho * parte)
       lienzo.drawRoundRect(RectF(0f, 0f, hasta, alto), radio, radio, pincel)
+    }
+    return bitmap
+  }
+
+  /** Una línea de la lista: el nombre, la medida y el color de la medida. */
+  data class Fila(val nombre: String, val valor: String, val color: Int)
+
+  private fun sp(c: Context, sp: Float) =
+    TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, sp, c.resources.displayMetrics)
+
+  /**
+   * La lista del widget de anillos en dos columnas: los nombres en versalitas
+   * contra un eje y las medidas en serif del otro lado.
+   *
+   * Es una imagen porque un widget no puede usar las tipografías de la app:
+   * el lanzador infla el layout con las suyas y el texto sale en sans. Lleva
+   * la misma sombra que TextoDeWidget, para leerse sobre cualquier fondo.
+   */
+  fun lista(c: Context, filas: List<Fila>, colorNombre: Int, colorSombra: Int): Bitmap {
+    val sombra = px(c, 3f)
+    val nombre = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+      typeface = c.resources.getFont(R.font.ateneo_versalitas)
+      textSize = sp(c, 11f)
+      letterSpacing = 0.08f
+      color = colorNombre
+      setShadowLayer(sombra, 0f, px(c, 1f), colorSombra)
+    }
+    val valor = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+      typeface = c.resources.getFont(R.font.ateneo_serif)
+      textSize = sp(c, 14f)
+      setShadowLayer(sombra, 0f, px(c, 1f), colorSombra)
+    }
+    val eje = filas.maxOf { nombre.measureText(it.nombre) }
+    val hueco = px(c, 7f)
+    val alto = valor.fontMetrics.let { it.descent - it.ascent } + px(c, 1f)
+    val ancho = eje + hueco + filas.maxOf { valor.measureText(it.valor) }
+    val bitmap = Bitmap.createBitmap(
+      max(1, (ancho + 2 * sombra).toInt()),
+      max(1, (alto * filas.size + 2 * sombra).toInt()),
+      Bitmap.Config.ARGB_8888,
+    )
+    val lienzo = Canvas(bitmap)
+    for ((i, f) in filas.withIndex()) {
+      // Las dos columnas comparten la línea de base, no la caja.
+      val base = sombra + alto * i - valor.fontMetrics.ascent
+      lienzo.drawText(f.nombre, sombra + eje - nombre.measureText(f.nombre), base, nombre)
+      valor.color = f.color
+      lienzo.drawText(f.valor, sombra + eje + hueco, base, valor)
     }
     return bitmap
   }

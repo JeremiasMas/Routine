@@ -291,24 +291,6 @@ private fun filaDeDisciplina(c: Context, m: JSONObject, colorTexto: Int): Remote
 }
 
 /**
- * La misma fila con el aspecto de Ateneo: el nombre en versalitas en lugar del
- * emoji, y el número en serif. Lo hecho se apaga a gris; lo que falta queda
- * en marfil, que es lo que se tiene que leer primero.
- */
-private fun filaAteneo(c: Context, m: JSONObject): RemoteViews {
-  val fila = RemoteViews(c.packageName, R.layout.widget_compacto_fila_ateneo)
-  val hecho = m.optBoolean("hecho")
-  fila.setTextViewText(R.id.compacta_icono, nombreCorto(m.optString("nombre")))
-  fila.setTextViewText(R.id.compacta_texto, m.optString("texto"))
-  fila.setTextColor(
-    R.id.compacta_texto,
-    c.resources.getColor(if (hecho) R.color.ateneo_gris else R.color.ateneo_marfil, null),
-  )
-  fila.setOnClickPendingIntent(R.id.fila_compacta, Widgets.abrirApp(c, m.optString("id")))
-  return fila
-}
-
-/**
  * El nombre en una palabra si es largo: «Análisis de datos» no entra al lado
  * del número, «análisis» sí. En minúscula, que en versalitas se lee parejo.
  */
@@ -376,7 +358,7 @@ class WidgetAnillos : WidgetCompacto() {
 
   companion object {
     /** Más grande deja de ser un detalle de la pantalla y pasa a ser el tema. */
-    private const val LADO_MAX = 64
+    private const val LADO_MAX = 52
     private const val LADO_MIN = 28
 
     /** Aire contra los bordes de la celda. */
@@ -411,10 +393,24 @@ class WidgetAnillos : WidgetCompacto() {
         vista.setOnClickPendingIntent(R.id.anillos_imagen, Widgets.abrirApp(c, null))
       }
 
-      vista.removeAllViews(R.id.anillos_tareas)
-      // Las filas en serif son más altas que las de emoji.
-      for (m in tareas.take(filasQueEntran(opciones, altoFila = 18))) {
-        vista.addView(R.id.anillos_tareas, filaAteneo(c, m))
+      // Lo hecho se apaga a gris; lo que falta queda en marfil, que es lo que
+      // se tiene que leer primero.
+      val filas = tareas.take(filasQueEntran(opciones, altoFila = 18)).map { m ->
+        Dibujo.Fila(
+          nombreCorto(m.optString("nombre")),
+          m.optString("texto"),
+          color(c, if (m.optBoolean("hecho")) R.color.ateneo_gris else R.color.ateneo_marfil),
+        )
+      }
+      if (filas.isEmpty()) {
+        vista.setViewVisibility(R.id.anillos_lista, View.GONE)
+      } else {
+        vista.setViewVisibility(R.id.anillos_lista, View.VISIBLE)
+        vista.setImageViewBitmap(
+          R.id.anillos_lista,
+          Dibujo.lista(c, filas, color(c, R.color.ateneo_gris), color(c, R.color.widget_fondo)),
+        )
+        vista.setOnClickPendingIntent(R.id.anillos_lista, Widgets.abrirApp(c, null))
       }
     }
 
