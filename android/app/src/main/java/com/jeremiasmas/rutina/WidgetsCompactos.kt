@@ -378,9 +378,9 @@ class WidgetAnillos : WidgetCompacto() {
       val delDia = Widgets.misionesEnOrden(resumen)
       val continuas = delDia.filter { it.optBoolean("continua") }
       val tareas = delDia.filterNot { it.optBoolean("continua") }
-      // Ateneo a media voz: un solo aro carmesí y el resto en gris, en el orden
-      // fijo de los aros. Pisa el color de cada disciplina en la app.
-      val tonos = listOf(R.color.ateneo_carmesi, R.color.ateneo_gris, R.color.ateneo_gris_tenue).map { color(c, it) }
+      // Todo en gris, en el orden fijo de los aros: en la pantalla el rojo queda
+      // para lo de hoy. Pisa el color de cada disciplina en la app.
+      val tonos = listOf(R.color.ateneo_gris, R.color.ateneo_gris_tenue).map { color(c, it) }
 
       if (continuas.isEmpty()) {
         vista.setViewVisibility(R.id.anillos_imagen, View.GONE)
