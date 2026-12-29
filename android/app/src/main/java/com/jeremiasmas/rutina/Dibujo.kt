@@ -143,72 +143,105 @@ object Dibujo {
   private fun sp(c: Context, sp: Float) =
     TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, sp, c.resources.displayMetrics)
 
-  /**
-   * Las tareas del widget de anillos en un renglón: «análisis 0 / 45 min ·
-   * piano 0 / 45 min», el nombre en versalitas y la medida en serif. Lo que no
-   * entra en el ancho se resume en «+N» en lugar de cortarse en el medio.
-   *
-   * Es una imagen porque un widget no puede usar las tipografías de la app:
-   * el lanzador infla el layout con las suyas y el texto sale en sans. Lleva
-   * la misma sombra que TextoDeWidget, para leerse sobre cualquier fondo.
-   */
-  fun renglon(c: Context, filas: List<Fila>, anchoMaxDp: Float, colorTenue: Int, colorSombra: Int): Bitmap {
+  /** Un renglón: un rótulo opcional («faltan») y las filas separadas por « · ». */
+  data class Linea(val rotulo: String?, val filas: List<Fila>)
+
+  private class Pinceles(c: Context, tam: Float, colorTenue: Int, colorSombra: Int) {
     val sombra = px(c, 3f)
+    val hueco = px(c, 5f)
     val nombre = Paint(Paint.ANTI_ALIAS_FLAG).apply {
       typeface = c.resources.getFont(R.font.ateneo_versalitas)
-      textSize = sp(c, 10f)
+      textSize = sp(c, tam * 10f / 12f)
       letterSpacing = 0.08f
       color = colorTenue
       setShadowLayer(sombra, 0f, px(c, 1f), colorSombra)
     }
     val valor = Paint(Paint.ANTI_ALIAS_FLAG).apply {
       typeface = c.resources.getFont(R.font.ateneo_serif)
-      textSize = sp(c, 12f)
+      textSize = sp(c, tam)
       setShadowLayer(sombra, 0f, px(c, 1f), colorSombra)
     }
-    val hueco = px(c, 5f)
-    val sep = " · "
-    fun anchoDe(f: Fila) = nombre.measureText(f.nombre) + hueco + valor.measureText(f.valor)
-    fun cola(n: Int) = if (n > 0) valor.measureText("$sep+$n") else 0f
 
-    // Entran las que quepan dejando lugar para el «+N» de las que siguen.
-    val anchoMax = px(c, anchoMaxDp) - 2 * sombra
-    var ancho = 0f
-    var entran = 0
-    for ((i, f) in filas.withIndex()) {
-      val suma = (if (i == 0) 0f else valor.measureText(sep)) + anchoDe(f)
-      if (i > 0 && ancho + suma + cola(filas.size - i - 1) > anchoMax) break
-      ancho += suma
-      entran++
+    fun ancho(l: Linea): Float {
+      var x = l.rotulo?.let { nombre.measureText(it) + 2 * hueco } ?: 0f
+      for ((i, f) in l.filas.withIndex()) {
+        if (i > 0) x += valor.measureText(SEP)
+        x += nombre.measureText(f.nombre) + (if (f.nombre.isEmpty() || f.valor.isEmpty()) 0f else hueco) +
+          valor.measureText(f.valor)
+      }
+      return x
     }
-    val faltan = filas.size - entran
-    ancho += cola(faltan)
+  }
 
-    val metricas = valor.fontMetrics
+  private const val SEP = " · "
+
+  /** El renglón entero, sin cortar nada: el ancho lo resuelve [renglones] achicando la letra. */
+  private fun renglon(p: Pinceles, l: Linea, colorTenue: Int): Bitmap {
+    val m = p.valor.fontMetrics
     val bitmap = Bitmap.createBitmap(
-      max(1, (ancho + 2 * sombra).toInt()),
-      max(1, (metricas.descent - metricas.ascent + 2 * sombra).toInt()),
+      max(1, (p.ancho(l) + 2 * p.sombra).toInt()),
+      max(1, (m.descent - m.ascent + 2 * p.sombra).toInt()),
       Bitmap.Config.ARGB_8888,
     )
     val lienzo = Canvas(bitmap)
-    val base = sombra - metricas.ascent
-    var x = sombra
-    for ((i, f) in filas.take(entran).withIndex()) {
-      if (i > 0) {
-        valor.color = colorTenue
-        lienzo.drawText(sep, x, base, valor)
-        x += valor.measureText(sep)
-      }
-      lienzo.drawText(f.nombre, x, base, nombre)
-      x += nombre.measureText(f.nombre) + hueco
-      valor.color = f.color
-      lienzo.drawText(f.valor, x, base, valor)
-      x += valor.measureText(f.valor)
+    val base = p.sombra - m.ascent
+    var x = p.sombra
+    l.rotulo?.let {
+      lienzo.drawText(it, x, base, p.nombre)
+      x += p.nombre.measureText(it) + 2 * p.hueco
     }
-    if (faltan > 0) {
-      valor.color = colorTenue
-      lienzo.drawText("$sep+$faltan", x, base, valor)
+    for ((i, f) in l.filas.withIndex()) {
+      if (i > 0) {
+        p.valor.color = colorTenue
+        lienzo.drawText(SEP, x, base, p.valor)
+        x += p.valor.measureText(SEP)
+      }
+      lienzo.drawText(f.nombre, x, base, p.nombre)
+      x += p.nombre.measureText(f.nombre) + (if (f.nombre.isEmpty() || f.valor.isEmpty()) 0f else p.hueco)
+      p.valor.color = f.color
+      lienzo.drawText(f.valor, x, base, p.valor)
+      x += p.valor.measureText(f.valor)
     }
     return bitmap
   }
+
+  /**
+   * Los renglones uno debajo del otro, alineados a la izquierda, con todo lo
+   * que traen: si no entran en el ancho, se achica la letra de todos por
+   * igual, que es mejor que esconder una actividad detrás de un «+N». El aire
+   * de la sombra de cada uno se monta sobre el del siguiente.
+   */
+  fun renglones(
+    c: Context,
+    lineas: List<Linea>,
+    anchoMaxDp: Float,
+    colorTenue: Int,
+    colorSombra: Int,
+    tam: Float,
+  ): Bitmap {
+    if (lineas.isEmpty()) return Bitmap.createBitmap(1, 1, Bitmap.Config.ARGB_8888)
+    var t = tam
+    // Dos pasadas: el hueco y la sombra no se achican con la letra.
+    repeat(2) {
+      val p = Pinceles(c, t, colorTenue, colorSombra)
+      val ancho = lineas.maxOf { p.ancho(it) } + 2 * p.sombra
+      val limite = px(c, anchoMaxDp)
+      if (ancho > limite) t = (t * limite / ancho * 0.98f).coerceAtLeast(TAM_MIN)
+    }
+    val p = Pinceles(c, t, colorTenue, colorSombra)
+    val partes = lineas.map { renglon(p, it, colorTenue) }
+    val solape = px(c, 4f).toInt()
+    val alto = partes.sumOf { it.height } - solape * (partes.size - 1)
+    val bitmap = Bitmap.createBitmap(max(1, partes.maxOf { it.width }), max(1, alto), Bitmap.Config.ARGB_8888)
+    val lienzo = Canvas(bitmap)
+    var y = 0f
+    for (parte in partes) {
+      lienzo.drawBitmap(parte, 0f, y, null)
+      y += parte.height - solape
+    }
+    return bitmap
+  }
+
+  /** Más chico que esto ya no se lee en la pantalla de bloqueo. */
+  private const val TAM_MIN = 7f
 }

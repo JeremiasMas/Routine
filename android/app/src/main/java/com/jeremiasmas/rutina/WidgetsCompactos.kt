@@ -15,7 +15,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import org.json.JSONObject
 import java.time.LocalDate
-import kotlin.math.min
 
 /**
  * Lo que todos los widgets comparten.
@@ -364,72 +363,72 @@ class WidgetAnillo : WidgetCompacto() {
 class WidgetAnillos : WidgetCompacto() {
 
   companion object {
-    /** Un detalle de la pantalla, no el tema: del alto de un renglón. */
-    private const val LADO_MAX = 22
-    private const val LADO_MIN = 18
+    /** La medida de los renglones, chica: los dos juntos miden lo que el aro. */
+    private const val TAM = 11f
 
-    /** Aire contra los bordes de la celda. */
-    private const val MARGEN = 8
-
+    /** Lo que se le guarda al aro al medir el ancho libre, antes de saber su lado. */
+    private const val LADO_ESTIMADO = 28f
   }
 
   override fun construir(c: Context, opciones: Bundle?): RemoteViews =
     conElDia(c, R.layout.widget_compacto_anillos) { vista, resumen, _ ->
+      // Los pasos van aparte, en su renglón; todo lo demás es un aro.
       val delDia = Widgets.misionesEnOrden(resumen)
-      val continuas = delDia.filter { it.optBoolean("continua") }
-      val tareas = delDia.filterNot { it.optBoolean("continua") }
-      // Todo en gris, en el orden fijo de los aros: en la pantalla el rojo queda
-      // para lo de hoy. Pisa el color de cada disciplina en la app.
-      val tonos = listOf(R.color.ateneo_gris, R.color.ateneo_gris_tenue).map { color(c, it) }
+      val pasos = delDia.firstOrNull { it.optString("id") == "pasos" }
+      val otras = delDia.filter { it !== pasos }
+      val blanco = color(c, R.color.ateneo_blanco)
+      val tenue = color(c, R.color.ateneo_gris_tenue)
 
-      if (continuas.isEmpty()) {
+      // Arriba, lo que falta de cada aro, sin decir «faltan»: se entiende.
+      // Lo hecho no se nombra: su aro ya está lleno. Si el resumen es de
+      // antes de que existiera «falta», el texto de siempre.
+      val pendientes = otras.filterNot { it.optBoolean("hecho") }
+      val arriba = if (otras.isEmpty()) null
+        else if (pendientes.isEmpty()) Dibujo.Linea("todo hecho", emptyList())
+        else Dibujo.Linea(null, pendientes.map { m ->
+          val falta = m.optString("falta").ifEmpty { m.optString("texto") }
+          Dibujo.Fila(nombreCorto(m.optString("nombre")), medidaCorta(falta), blanco)
+        })
+      // Abajo, los pasos: los que llevás y los minutos de caminata que faltan.
+      val abajo = pasos?.let { m ->
+        val lleva = m.optString("lleva").ifEmpty { m.optString("texto").substringBefore(" / ") }
+        val falta = m.optString("falta")
+        Dibujo.Linea(null, listOfNotNull(
+          Dibujo.Fila("pasos", lleva, if (m.optBoolean("hecho")) tenue else blanco),
+          falta.takeIf { it.isNotEmpty() && !m.optBoolean("hecho") }
+            ?.let { Dibujo.Fila("", medidaCorta(it), blanco) },
+        ))
+      }
+
+      val lineas = listOfNotNull(arriba, abajo)
+      val ancho = Widgets.anchoDp(opciones)
+      val libre = if (ancho <= 0) Float.MAX_VALUE
+        else ancho - 8f - (if (otras.isEmpty()) 0f else LADO_ESTIMADO + 8f)
+      val bloque = Dibujo.renglones(c, lineas, libre, tenue, color(c, R.color.widget_fondo), TAM)
+      vista.setViewVisibility(R.id.anillos_lista, View.VISIBLE)
+      vista.setImageViewBitmap(R.id.anillos_lista, bloque)
+      vista.setOnClickPendingIntent(R.id.anillos_lista, Widgets.abrirApp(c, null))
+
+      if (otras.isEmpty()) {
         vista.setViewVisibility(R.id.anillos_imagen, View.GONE)
       } else {
+        // El aro mide lo que los dos renglones sin el aire de la sombra; los
+        // aros, en el orden fijo del día, para que cada uno no cambie de lugar.
+        // Blancos mientras avanzan; rojos cuando se completan.
+        val lado = (bloque.height / c.resources.displayMetrics.density - 6f).coerceAtLeast(16f)
+        val rojo = color(c, R.color.ateneo_rojo)
+        fun arco(m: JSONObject): Dibujo.Arco {
+          val pct = m.optDouble("pct", 0.0).toFloat()
+          return Dibujo.Arco(pct, if (m.optBoolean("hecho") || pct >= 1f) rojo else blanco)
+        }
         vista.setViewVisibility(R.id.anillos_imagen, View.VISIBLE)
         vista.setImageViewBitmap(
           R.id.anillos_imagen,
-          Dibujo.anillos(
-            c,
-            ladoDeLosAnillos(opciones),
-            continuas.mapIndexed { i, m ->
-              Dibujo.Arco(m.optDouble("pct", 0.0).toFloat(), tonos[i % tonos.size])
-            },
-            fino = true,
-          ),
+          Dibujo.anillos(c, lado, otras.map(::arco), fino = true),
         )
         vista.setOnClickPendingIntent(R.id.anillos_imagen, Widgets.abrirApp(c, null))
       }
-
-      // Todo en gris para no competir con el resto de la pantalla; lo hecho,
-      // además, a media luz.
-      val filas = tareas.map { m ->
-        Dibujo.Fila(
-          nombreCorto(m.optString("nombre")),
-          medidaCorta(m.optString("texto")),
-          color(c, if (m.optBoolean("hecho")) R.color.ateneo_gris_tenue else R.color.ateneo_gris),
-        )
-      }
-      if (filas.isEmpty()) {
-        vista.setViewVisibility(R.id.anillos_lista, View.GONE)
-      } else {
-        // El ancho que queda al lado de los aros: el padding de la raíz y el del renglón.
-        val ancho = Widgets.anchoDp(opciones)
-        val libre = if (ancho <= 0) Float.MAX_VALUE
-          else ancho - 8f - (if (continuas.isEmpty()) 0f else ladoDeLosAnillos(opciones) + 8f)
-        vista.setViewVisibility(R.id.anillos_lista, View.VISIBLE)
-        vista.setImageViewBitmap(
-          R.id.anillos_lista,
-          Dibujo.renglon(c, filas, libre, color(c, R.color.ateneo_gris_tenue), color(c, R.color.widget_fondo)),
-        )
-        vista.setOnClickPendingIntent(R.id.anillos_lista, Widgets.abrirApp(c, null))
-      }
     }
-
-  /** Lo más grande que entre a lo alto, que es lo que limita al lado de la lista. */
-  private fun ladoDeLosAnillos(opciones: Bundle?): Float {
-    val alto = Widgets.altoDp(opciones).takeIf { it > 0 } ?: LADO_MAX
-    return min(alto - MARGEN, LADO_MAX).coerceAtLeast(LADO_MIN).toFloat()
-  }
 }
 
 // ---------------------------------------------------------------------------
