@@ -379,13 +379,13 @@ class WidgetAnillos : WidgetCompacto() {
       val blanco = color(c, R.color.ateneo_blanco)
       val tenue = color(c, R.color.ateneo_gris_tenue)
 
-      // Arriba, lo que falta de cada aro, con un solo «faltan» al principio.
+      // Arriba, lo que falta de cada aro, sin decir «faltan»: se entiende.
       // Lo hecho no se nombra: su aro ya está lleno. Si el resumen es de
       // antes de que existiera «falta», el texto de siempre.
       val pendientes = otras.filterNot { it.optBoolean("hecho") }
       val arriba = if (otras.isEmpty()) null
         else if (pendientes.isEmpty()) Dibujo.Linea("todo hecho", emptyList())
-        else Dibujo.Linea("faltan", pendientes.map { m ->
+        else Dibujo.Linea(null, pendientes.map { m ->
           val falta = m.optString("falta").ifEmpty { m.optString("texto") }
           Dibujo.Fila(nombreCorto(m.optString("nombre")), medidaCorta(falta), blanco)
         })
@@ -396,7 +396,7 @@ class WidgetAnillos : WidgetCompacto() {
         Dibujo.Linea(null, listOfNotNull(
           Dibujo.Fila("pasos", lleva, if (m.optBoolean("hecho")) tenue else blanco),
           falta.takeIf { it.isNotEmpty() && !m.optBoolean("hecho") }
-            ?.let { Dibujo.Fila("faltan", medidaCorta(it), blanco) },
+            ?.let { Dibujo.Fila("", medidaCorta(it), blanco) },
         ))
       }
 
@@ -414,12 +414,17 @@ class WidgetAnillos : WidgetCompacto() {
       } else {
         // El aro mide lo que los dos renglones sin el aire de la sombra; los
         // aros, en el orden fijo del día, para que cada uno no cambie de lugar.
+        // Blancos mientras avanzan; rojos cuando se completan.
         val lado = (bloque.height / c.resources.displayMetrics.density - 6f).coerceAtLeast(16f)
         val rojo = color(c, R.color.ateneo_rojo)
+        fun arco(m: JSONObject): Dibujo.Arco {
+          val pct = m.optDouble("pct", 0.0).toFloat()
+          return Dibujo.Arco(pct, if (m.optBoolean("hecho") || pct >= 1f) rojo else blanco)
+        }
         vista.setViewVisibility(R.id.anillos_imagen, View.VISIBLE)
         vista.setImageViewBitmap(
           R.id.anillos_imagen,
-          Dibujo.anillos(c, lado, otras.map { Dibujo.Arco(it.optDouble("pct", 0.0).toFloat(), rojo) }, fino = true),
+          Dibujo.anillos(c, lado, otras.map(::arco), fino = true),
         )
         vista.setOnClickPendingIntent(R.id.anillos_imagen, Widgets.abrirApp(c, null))
       }

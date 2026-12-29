@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Un aro por actividad del día, menos los pasos, y al lado dos renglones
      que juntos miden lo que el aro: arriba lo que falta de cada aro, abajo
-     los pasos y los minutos de caminata que faltan. Un bloque centrado.
+     los pasos y los minutos de caminata que faltan. Un aro se pone rojo
+     cuando se completa. Un bloque centrado.
      Sin fondo: se apoya sobre el fondo de pantalla. El renglón es una imagen
      porque un widget no puede usar las tipografías de la app; se dibuja con
      su sombra. -->
