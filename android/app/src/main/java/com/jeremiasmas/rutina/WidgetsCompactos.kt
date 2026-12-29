@@ -372,49 +372,56 @@ class WidgetAnillos : WidgetCompacto() {
 
   override fun construir(c: Context, opciones: Bundle?): RemoteViews =
     conElDia(c, R.layout.widget_compacto_anillos) { vista, resumen, _ ->
+      // Los pasos van aparte, en su renglón; todo lo demás es un aro.
       val delDia = Widgets.misionesEnOrden(resumen)
-      val continuas = delDia.filter { it.optBoolean("continua") }
-      val tareas = delDia.filterNot { it.optBoolean("continua") }
+      val pasos = delDia.firstOrNull { it.optString("id") == "pasos" }
+      val otras = delDia.filter { it !== pasos }
       val blanco = color(c, R.color.ateneo_blanco)
       val tenue = color(c, R.color.ateneo_gris_tenue)
 
-      // Lo que falta, que es lo que se mira; los pasos, lo que llevás. Lo
-      // hecho queda a media luz. Si el resumen es de antes de que existieran
-      // «lleva» y «falta», se muestra el texto de siempre.
-      fun fila(m: JSONObject): Dibujo.Fila {
+      // Arriba, lo que falta de cada aro, lo pendiente primero; lo hecho a
+      // media luz. Si el resumen es de antes de que existiera «falta», el
+      // texto de siempre.
+      val arriba = otras.sortedBy { it.optBoolean("hecho") }.map { m ->
         val nombre = nombreCorto(m.optString("nombre"))
-        val texto = m.optString("texto")
         val falta = m.optString("falta")
-        return when {
-          m.optBoolean("hecho") -> Dibujo.Fila(nombre, medidaCorta(texto), tenue)
-          m.optString("id") == "pasos" ->
-            Dibujo.Fila(nombre, m.optString("lleva").ifEmpty { texto.substringBefore(" / ") }, blanco)
-          falta.isEmpty() -> Dibujo.Fila(nombre, medidaCorta(texto), blanco)
+        when {
+          m.optBoolean("hecho") -> Dibujo.Fila(nombre, medidaCorta(m.optString("texto")), tenue)
+          falta.isEmpty() -> Dibujo.Fila(nombre, medidaCorta(m.optString("texto")), blanco)
           else -> Dibujo.Fila(nombre, "faltan " + medidaCorta(falta), blanco)
         }
       }
+      // Abajo, los pasos: los que llevás y los minutos de caminata que faltan.
+      val abajo = pasos?.let { m ->
+        val lleva = m.optString("lleva").ifEmpty { m.optString("texto").substringBefore(" / ") }
+        val falta = m.optString("falta")
+        if (m.optBoolean("hecho")) listOf(Dibujo.Fila("pasos", lleva, tenue))
+        else listOfNotNull(
+          Dibujo.Fila("pasos", lleva, blanco),
+          falta.takeIf { it.isNotEmpty() }?.let { Dibujo.Fila("", "faltan " + medidaCorta(it), blanco) },
+        )
+      }
 
-      // Arriba lo que hay que sentarse a hacer; abajo lo que se acumula solo,
-      // que es lo que miden los aros.
-      val lineas = listOf(tareas, continuas).filter { it.isNotEmpty() }.map { it.map(::fila) }
+      val lineas = listOfNotNull(arriba.takeIf { it.isNotEmpty() }, abajo)
       val ancho = Widgets.anchoDp(opciones)
       val libre = if (ancho <= 0) Float.MAX_VALUE
-        else ancho - 8f - (if (continuas.isEmpty()) 0f else LADO_ESTIMADO + 8f)
+        else ancho - 8f - (if (otras.isEmpty()) 0f else LADO_ESTIMADO + 8f)
       val bloque = Dibujo.renglones(c, lineas, libre, tenue, color(c, R.color.widget_fondo), TAM)
       vista.setViewVisibility(R.id.anillos_lista, View.VISIBLE)
       vista.setImageViewBitmap(R.id.anillos_lista, bloque)
       vista.setOnClickPendingIntent(R.id.anillos_lista, Widgets.abrirApp(c, null))
 
-      if (continuas.isEmpty()) {
+      if (otras.isEmpty()) {
         vista.setViewVisibility(R.id.anillos_imagen, View.GONE)
       } else {
-        // El aro mide lo que los dos renglones sin el aire de la sombra.
+        // El aro mide lo que los dos renglones sin el aire de la sombra; los
+        // aros, en el orden fijo del día, para que cada uno no cambie de lugar.
         val lado = (bloque.height / c.resources.displayMetrics.density - 6f).coerceAtLeast(16f)
         val rojo = color(c, R.color.ateneo_rojo)
         vista.setViewVisibility(R.id.anillos_imagen, View.VISIBLE)
         vista.setImageViewBitmap(
           R.id.anillos_imagen,
-          Dibujo.anillos(c, lado, continuas.map { Dibujo.Arco(it.optDouble("pct", 0.0).toFloat(), rojo) }, fino = true),
+          Dibujo.anillos(c, lado, otras.map { Dibujo.Arco(it.optDouble("pct", 0.0).toFloat(), rojo) }, fino = true),
         )
         vista.setOnClickPendingIntent(R.id.anillos_imagen, Widgets.abrirApp(c, null))
       }

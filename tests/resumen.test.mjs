@@ -83,7 +83,8 @@ test('el texto de cada fila ya viene formateado', () => {
   const paso = resumenDelDia(s).misiones[0];
   assert.equal(paso.texto, '4.200 / 10.000 pasos');
   assert.equal(paso.lleva, '4.200');
-  assert.equal(paso.falta, '5.800 pasos');
+  // A los pasos les falta tiempo: 5.800 pasos a 100 por minuto.
+  assert.equal(paso.falta, '58 min');
 });
 
 test('lo cumplido no tiene nada que falte', () => {

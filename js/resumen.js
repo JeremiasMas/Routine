@@ -28,7 +28,7 @@ function conLaRutinaDelDia(activity, entry, fecha) {
  * lado no hay con qué calcular nada.
  */
 import { isScheduledWithPauses, goalFor } from './derive.js';
-import { templateForDay } from './config.js';
+import { templateForDay, minutosDeCaminata } from './config.js';
 import { formatValue, formatNumber, esFechaValida, keyToDate } from './utils.js';
 import { colorDe } from './theme.js';
 
@@ -87,9 +87,10 @@ export function resumenDelDia(state, { enApp = false, fecha = null } = {}) {
       meta,
       unidad: a.unit,
       // Lo mismo partido en dos, para el widget que dice «pasos 6.240» o
-      // «faltan 45′»: lo que llevás sin la meta, y lo que te falta.
+      // «faltan 45′»: lo que llevás sin la meta, y lo que te falta. A los
+      // pasos les falta tiempo de caminata, que es como se planea salir.
       lleva: formatNumber(valor),
-      falta: dia?.met ? '' : formatValue(Math.max(0, meta - valor), a.unit),
+      falta: dia?.met ? '' : faltaDe(a, Math.max(0, meta - valor)),
       // Para los widgets que dibujan anillos: cuánto llevás de la meta, y de
       // qué color es esta disciplina en el tema puesto. Del otro lado no hay
       // CSS del que sacarlo ni con qué calcularlo.
@@ -118,6 +119,12 @@ export function resumenDelDia(state, { enApp = false, fecha = null } = {}) {
     // Primero lo que falta: el widget es para lo que queda por hacer.
     misiones: [...misiones].sort((a, b) => Number(a.hecho) - Number(b.hecho)),
   };
+}
+
+/** Lo que falta, dicho en la unidad de la actividad; los pasos, en minutos de caminata. */
+function faltaDe(actividad, cuanto) {
+  if (actividad.unit !== 'pasos') return formatValue(cuanto, actividad.unit);
+  return formatValue(Math.ceil(minutosDeCaminata(cuanto) || 0), 'min');
 }
 
 /**
