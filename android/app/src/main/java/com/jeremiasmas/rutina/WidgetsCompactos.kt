@@ -379,30 +379,28 @@ class WidgetAnillos : WidgetCompacto() {
       val blanco = color(c, R.color.ateneo_blanco)
       val tenue = color(c, R.color.ateneo_gris_tenue)
 
-      // Arriba, lo que falta de cada aro, lo pendiente primero; lo hecho a
-      // media luz. Si el resumen es de antes de que existiera «falta», el
-      // texto de siempre.
-      val arriba = otras.sortedBy { it.optBoolean("hecho") }.map { m ->
-        val nombre = nombreCorto(m.optString("nombre"))
-        val falta = m.optString("falta")
-        when {
-          m.optBoolean("hecho") -> Dibujo.Fila(nombre, medidaCorta(m.optString("texto")), tenue)
-          falta.isEmpty() -> Dibujo.Fila(nombre, medidaCorta(m.optString("texto")), blanco)
-          else -> Dibujo.Fila(nombre, "faltan " + medidaCorta(falta), blanco)
-        }
-      }
+      // Arriba, lo que falta de cada aro, con un solo «faltan» al principio.
+      // Lo hecho no se nombra: su aro ya está lleno. Si el resumen es de
+      // antes de que existiera «falta», el texto de siempre.
+      val pendientes = otras.filterNot { it.optBoolean("hecho") }
+      val arriba = if (otras.isEmpty()) null
+        else if (pendientes.isEmpty()) Dibujo.Linea("todo hecho", emptyList())
+        else Dibujo.Linea("faltan", pendientes.map { m ->
+          val falta = m.optString("falta").ifEmpty { m.optString("texto") }
+          Dibujo.Fila(nombreCorto(m.optString("nombre")), medidaCorta(falta), blanco)
+        })
       // Abajo, los pasos: los que llevás y los minutos de caminata que faltan.
       val abajo = pasos?.let { m ->
         val lleva = m.optString("lleva").ifEmpty { m.optString("texto").substringBefore(" / ") }
         val falta = m.optString("falta")
-        if (m.optBoolean("hecho")) listOf(Dibujo.Fila("pasos", lleva, tenue))
-        else listOfNotNull(
-          Dibujo.Fila("pasos", lleva, blanco),
-          falta.takeIf { it.isNotEmpty() }?.let { Dibujo.Fila("", "faltan " + medidaCorta(it), blanco) },
-        )
+        Dibujo.Linea(null, listOfNotNull(
+          Dibujo.Fila("pasos", lleva, if (m.optBoolean("hecho")) tenue else blanco),
+          falta.takeIf { it.isNotEmpty() && !m.optBoolean("hecho") }
+            ?.let { Dibujo.Fila("faltan", medidaCorta(it), blanco) },
+        ))
       }
 
-      val lineas = listOfNotNull(arriba.takeIf { it.isNotEmpty() }, abajo)
+      val lineas = listOfNotNull(arriba, abajo)
       val ancho = Widgets.anchoDp(opciones)
       val libre = if (ancho <= 0) Float.MAX_VALUE
         else ancho - 8f - (if (otras.isEmpty()) 0f else LADO_ESTIMADO + 8f)
