@@ -86,6 +86,10 @@ export function resumenDelDia(state, { enApp = false, fecha = null } = {}) {
         : `${formatNumber(valor)} / ${formatValue(meta, a.unit)}`,
       meta,
       unidad: a.unit,
+      // Lo mismo partido en dos, para el widget que dice «pasos 6.240» o
+      // «faltan 45′»: lo que llevás sin la meta, y lo que te falta.
+      lleva: formatNumber(valor),
+      falta: dia?.met ? '' : formatValue(Math.max(0, meta - valor), a.unit),
       // Para los widgets que dibujan anillos: cuánto llevás de la meta, y de
       // qué color es esta disciplina en el tema puesto. Del otro lado no hay
       // CSS del que sacarlo ni con qué calcularlo.

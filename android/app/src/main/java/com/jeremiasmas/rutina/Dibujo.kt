@@ -152,18 +152,25 @@ object Dibujo {
    * el lanzador infla el layout con las suyas y el texto sale en sans. Lleva
    * la misma sombra que TextoDeWidget, para leerse sobre cualquier fondo.
    */
-  fun renglon(c: Context, filas: List<Fila>, anchoMaxDp: Float, colorTenue: Int, colorSombra: Int): Bitmap {
+  fun renglon(
+    c: Context,
+    filas: List<Fila>,
+    anchoMaxDp: Float,
+    colorTenue: Int,
+    colorSombra: Int,
+    tam: Float = 12f,
+  ): Bitmap {
     val sombra = px(c, 3f)
     val nombre = Paint(Paint.ANTI_ALIAS_FLAG).apply {
       typeface = c.resources.getFont(R.font.ateneo_versalitas)
-      textSize = sp(c, 10f)
+      textSize = sp(c, tam * 10f / 12f)
       letterSpacing = 0.08f
       color = colorTenue
       setShadowLayer(sombra, 0f, px(c, 1f), colorSombra)
     }
     val valor = Paint(Paint.ANTI_ALIAS_FLAG).apply {
       typeface = c.resources.getFont(R.font.ateneo_serif)
-      textSize = sp(c, 12f)
+      textSize = sp(c, tam)
       setShadowLayer(sombra, 0f, px(c, 1f), colorSombra)
     }
     val hueco = px(c, 5f)
@@ -208,6 +215,32 @@ object Dibujo {
     if (faltan > 0) {
       valor.color = colorTenue
       lienzo.drawText("$sep+$faltan", x, base, valor)
+    }
+    return bitmap
+  }
+
+  /**
+   * Un renglón por lista, uno debajo del otro y alineados a la izquierda. El
+   * aire de la sombra de cada uno se monta sobre el del siguiente, si no
+   * quedaban separados como dos párrafos.
+   */
+  fun renglones(
+    c: Context,
+    lineas: List<List<Fila>>,
+    anchoMaxDp: Float,
+    colorTenue: Int,
+    colorSombra: Int,
+    tam: Float,
+  ): Bitmap {
+    val partes = lineas.map { renglon(c, it, anchoMaxDp, colorTenue, colorSombra, tam) }
+    val solape = px(c, 4f).toInt()
+    val alto = partes.sumOf { it.height } - solape * (partes.size - 1)
+    val bitmap = Bitmap.createBitmap(max(1, partes.maxOf { it.width }), max(1, alto), Bitmap.Config.ARGB_8888)
+    val lienzo = Canvas(bitmap)
+    var y = 0f
+    for (parte in partes) {
+      lienzo.drawBitmap(parte, 0f, y, null)
+      y += parte.height - solape
     }
     return bitmap
   }

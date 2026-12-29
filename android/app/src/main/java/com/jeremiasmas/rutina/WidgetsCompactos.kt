@@ -15,7 +15,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import org.json.JSONObject
 import java.time.LocalDate
-import kotlin.math.min
 
 /**
  * Lo que todos los widgets comparten.
@@ -364,13 +363,11 @@ class WidgetAnillo : WidgetCompacto() {
 class WidgetAnillos : WidgetCompacto() {
 
   companion object {
-    /** Un detalle de la pantalla, no el tema: del alto de un renglón. */
-    private const val LADO_MAX = 22
-    private const val LADO_MIN = 18
+    /** La medida de los renglones, chica: los dos juntos miden lo que el aro. */
+    private const val TAM = 11f
 
-    /** Aire contra los bordes de la celda. */
-    private const val MARGEN = 8
-
+    /** Lo que se le guarda al aro al medir el ancho libre, antes de saber su lado. */
+    private const val LADO_ESTIMADO = 28f
   }
 
   override fun construir(c: Context, opciones: Bundle?): RemoteViews =
@@ -378,58 +375,50 @@ class WidgetAnillos : WidgetCompacto() {
       val delDia = Widgets.misionesEnOrden(resumen)
       val continuas = delDia.filter { it.optBoolean("continua") }
       val tareas = delDia.filterNot { it.optBoolean("continua") }
-      // Todo en gris, en el orden fijo de los aros: en la pantalla el rojo queda
-      // para lo de hoy. Pisa el color de cada disciplina en la app.
-      val tonos = listOf(R.color.ateneo_gris, R.color.ateneo_gris_tenue).map { color(c, it) }
+      val blanco = color(c, R.color.ateneo_blanco)
+      val tenue = color(c, R.color.ateneo_gris_tenue)
+
+      // Lo que falta, que es lo que se mira; los pasos, lo que llevás. Lo
+      // hecho queda a media luz. Si el resumen es de antes de que existieran
+      // «lleva» y «falta», se muestra el texto de siempre.
+      fun fila(m: JSONObject): Dibujo.Fila {
+        val nombre = nombreCorto(m.optString("nombre"))
+        val texto = m.optString("texto")
+        val falta = m.optString("falta")
+        return when {
+          m.optBoolean("hecho") -> Dibujo.Fila(nombre, medidaCorta(texto), tenue)
+          m.optString("id") == "pasos" ->
+            Dibujo.Fila(nombre, m.optString("lleva").ifEmpty { texto.substringBefore(" / ") }, blanco)
+          falta.isEmpty() -> Dibujo.Fila(nombre, medidaCorta(texto), blanco)
+          else -> Dibujo.Fila(nombre, "faltan " + medidaCorta(falta), blanco)
+        }
+      }
+
+      // Arriba lo que hay que sentarse a hacer; abajo lo que se acumula solo,
+      // que es lo que miden los aros.
+      val lineas = listOf(tareas, continuas).filter { it.isNotEmpty() }.map { it.map(::fila) }
+      val ancho = Widgets.anchoDp(opciones)
+      val libre = if (ancho <= 0) Float.MAX_VALUE
+        else ancho - 8f - (if (continuas.isEmpty()) 0f else LADO_ESTIMADO + 8f)
+      val bloque = Dibujo.renglones(c, lineas, libre, tenue, color(c, R.color.widget_fondo), TAM)
+      vista.setViewVisibility(R.id.anillos_lista, View.VISIBLE)
+      vista.setImageViewBitmap(R.id.anillos_lista, bloque)
+      vista.setOnClickPendingIntent(R.id.anillos_lista, Widgets.abrirApp(c, null))
 
       if (continuas.isEmpty()) {
         vista.setViewVisibility(R.id.anillos_imagen, View.GONE)
       } else {
+        // El aro mide lo que los dos renglones sin el aire de la sombra.
+        val lado = (bloque.height / c.resources.displayMetrics.density - 6f).coerceAtLeast(16f)
+        val rojo = color(c, R.color.ateneo_rojo)
         vista.setViewVisibility(R.id.anillos_imagen, View.VISIBLE)
         vista.setImageViewBitmap(
           R.id.anillos_imagen,
-          Dibujo.anillos(
-            c,
-            ladoDeLosAnillos(opciones),
-            continuas.mapIndexed { i, m ->
-              Dibujo.Arco(m.optDouble("pct", 0.0).toFloat(), tonos[i % tonos.size])
-            },
-            fino = true,
-          ),
+          Dibujo.anillos(c, lado, continuas.map { Dibujo.Arco(it.optDouble("pct", 0.0).toFloat(), rojo) }, fino = true),
         )
         vista.setOnClickPendingIntent(R.id.anillos_imagen, Widgets.abrirApp(c, null))
       }
-
-      // Todo en gris para no competir con el resto de la pantalla; lo hecho,
-      // además, a media luz.
-      val filas = tareas.map { m ->
-        Dibujo.Fila(
-          nombreCorto(m.optString("nombre")),
-          medidaCorta(m.optString("texto")),
-          color(c, if (m.optBoolean("hecho")) R.color.ateneo_gris_tenue else R.color.ateneo_gris),
-        )
-      }
-      if (filas.isEmpty()) {
-        vista.setViewVisibility(R.id.anillos_lista, View.GONE)
-      } else {
-        // El ancho que queda al lado de los aros: el padding de la raíz y el del renglón.
-        val ancho = Widgets.anchoDp(opciones)
-        val libre = if (ancho <= 0) Float.MAX_VALUE
-          else ancho - 8f - (if (continuas.isEmpty()) 0f else ladoDeLosAnillos(opciones) + 8f)
-        vista.setViewVisibility(R.id.anillos_lista, View.VISIBLE)
-        vista.setImageViewBitmap(
-          R.id.anillos_lista,
-          Dibujo.renglon(c, filas, libre, color(c, R.color.ateneo_gris_tenue), color(c, R.color.widget_fondo)),
-        )
-        vista.setOnClickPendingIntent(R.id.anillos_lista, Widgets.abrirApp(c, null))
-      }
     }
-
-  /** Lo más grande que entre a lo alto, que es lo que limita al lado de la lista. */
-  private fun ladoDeLosAnillos(opciones: Bundle?): Float {
-    val alto = Widgets.altoDp(opciones).takeIf { it > 0 } ?: LADO_MAX
-    return min(alto - MARGEN, LADO_MAX).coerceAtLeast(LADO_MIN).toFloat()
-  }
 }
 
 // ---------------------------------------------------------------------------

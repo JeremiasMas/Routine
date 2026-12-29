@@ -17,7 +17,10 @@
 
   <!-- Ateneo, el tema del escritorio y del teléfono: el widget de anillos se
        viste igual que el fondo de pantalla, no como la app. -->
-  <color name="ateneo_gris">#A3A3A3</color>
-  <!-- el mismo gris a media luz: lo hecho y los nombres del widget de anillos -->
+  <!-- el rojo de Jere: los aros del widget de anillos -->
+  <color name="ateneo_rojo">#CD0000</color>
+  <!-- las cifras del widget de anillos -->
+  <color name="ateneo_blanco">#FAFAFA</color>
+  <!-- gris a media luz: lo hecho y los nombres del widget de anillos -->
   <color name="ateneo_gris_tenue">#8CA3A3A3</color>
 </resources>

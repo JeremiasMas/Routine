@@ -82,6 +82,13 @@ test('el texto de cada fila ya viene formateado', () => {
   const s = estado(acts(['pasos']), { [HOY]: { pasos: { value: 4200 } } });
   const paso = resumenDelDia(s).misiones[0];
   assert.equal(paso.texto, '4.200 / 10.000 pasos');
+  assert.equal(paso.lleva, '4.200');
+  assert.equal(paso.falta, '5.800 pasos');
+});
+
+test('lo cumplido no tiene nada que falte', () => {
+  const s = estado(acts(['datos']), { [HOY]: { datos: { value: 90 } } });
+  assert.equal(resumenDelDia(s).misiones[0].falta, '');
 });
 
 test('lo cumplido muestra lo que hiciste, no la meta', () => {

@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Los anillos de lo que se acumula solo durante el día, y al lado, en un
-     renglón, lo que hay que sentarse a hacer: un bloque centrado en la celda.
+<!-- Los anillos de lo que se acumula solo durante el día y, al lado, dos
+     renglones: lo que hay que sentarse a hacer y lo que miden los anillos.
+     Los dos renglones juntos miden lo que el aro; un bloque centrado en la celda.
      Sin fondo: se apoya sobre el fondo de pantalla. El renglón es una imagen
      porque un widget no puede usar las tipografías de la app; se dibuja con
      su sombra. -->
